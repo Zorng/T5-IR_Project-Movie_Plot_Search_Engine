@@ -22,6 +22,8 @@ application/frontend/coverage/
 !.env.example
 .DS_Store
 
+_notes/
+
 # Downloaded/generated content; keep directory documentation
 /data/raw/**
 !/data/raw/**/
