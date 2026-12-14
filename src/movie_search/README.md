@@ -58,3 +58,78 @@ search("space AND travel", method="boolean", limit=5, index=index)
 ```
 
 These examples assume the configured preprocessing preserves `space` and `travel` and the corresponding documents are present. The backend can serialize these records for the frontend and RAG; evaluation joins their IDs to qrels and uses the ranked order without rounding scores. Define and verify scoring formulas, default parameters, and index compatibility in their implementation tasks.
+
+
+## Ranked retrieval and metrics (issue #6, in progress)
+
+The files `ranking.py`, `tfidf.py`, `bm25.py`, and `evaluation.py` contain the ranking and evaluation functions. They are tested using hand-calculated examples.
+
+They are not connected to the shared preprocessing, index, or `search()` yet because those parts are still being developed.
+
+**Inputs**
+
+The scoring functions take query tokens and index statistics as input. They do not tokenize or preprocess the query themselves.
+
+- `postings`: `{term: {movie_id: term_frequency}}`
+- `document_lengths` (BM25): `{movie_id: token_count}` for every indexed movie, including empty documents.
+- `num_documents` and precomputed `document_norms` (TF-IDF).
+
+This input format is a proposal and still needs to be checked with the index task. If the final index uses a different format, an adapter can convert it.
+
+**TF-IDF with cosine similarity**
+
+Uses natural logarithms and the same weighting for documents and queries:
+
+- `idf = ln(N/df)`
+- `weight = (1 + ln(tf)) * idf`
+
+The final score is cosine similarity between the query and document vectors.
+
+Unknown query terms are ignored. Terms that appear in every document have an IDF of 0. If the query vector has no weight, no results are returned. Documents with zero-length vectors are also skipped.
+
+**BM25**
+
+Uses the following IDF formula:
+
+`idf = ln(1 + (N - df + 0.5)/(df + 0.5))`
+
+For each query term, its score contribution is:
+
+`idf * tf * (k1 + 1) / (tf + k1 * (1 - b + b * document_length/average_length))`
+
+The default parameters are `k1 = 1.2` and `b = 0.75`. They can also be changed when calling the function.
+
+**Ranking**
+
+Both methods:
+- Return only results with positive scores.
+- Keep the original score precision.
+- Sort by score from highest to lowest.
+- Use `movie_id` in ascending order when scores are tied.
+- Apply the result limit after sorting.
+
+**Evaluation metrics**
+
+The module provides:
+- NDCG@k
+- Precision, Recall, and F1@k
+- Precision, Recall, and F1 for Boolean retrieval
+- Macro-average scores across queries
+
+Some evaluation rules still need to be agreed on in issue #4:
+- Relevance threshold
+- Gain type for NDCG
+- How to handle unjudged movies
+- How to handle undefined metric values when calculating the average
+
+These rules are required inputs, with no default values. Metrics return `None` when they cannot be calculated for a query, rather than assuming an evaluation policy.
+
+**Running the tests**
+
+The project has not agreed on a package setup or test runner yet. The tests use Python's standard library.
+
+Run them with:
+
+```bash
+PYTHONPATH=src python3 -m unittest discover -s tests -v
+```
