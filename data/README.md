@@ -36,7 +36,7 @@ For a headless run from the project root, the following command refreshes the no
 python -m nbconvert --to notebook --execute --inplace notebook/01_data_exploration.ipynb --ExecutePreprocessor.timeout=180
 ```
 
-The output for these inputs has SHA-256 `27ec7ed388cc68544413277a5ef28618f40f7ece0daf1936fdb93449e4714797`. Records are ordered lexicographically by `movie_id`. Keep raw and generated corpus files outside version control.
+The output for these inputs has SHA-256 `27ec7ed388cc68544413277a5ef28618f40f7ece0daf1936fdb93449e4714797`. Records are ordered lexicographically by `movie_id`. Keep raw and generated corpus files outside version control. Save generated search indexes in `artifacts/`.
 
 ### Results for this snapshot
 
@@ -85,7 +85,9 @@ Join movie `id` to credits `movie_id` after validating and canonicalizing both a
 
 Each excluded movie receives one primary reason. Row width and ID checks take precedence, then missing title, missing overview, and malformed metadata. Diagnostic counts can overlap. Malformed JSON and incompatible structured metadata quarantine the affected movie or credits row for review. The report identifies each problem by CSV record number (first data record is 1), ID where available, and field. A whitespace-only keyword name in a valid array is a recoverable entry-level issue. Discard the entry and record it in the report. Movies with missing, conflicting, or unusable credits remain usable with empty producers and cast lists. Unmatched credits are reported separately.
 
-Build searchable text by joining `title`, `overview`, genre names, and keyword names in that order with newline separators, skipping empty values. Company, producer, cast, and budget fields are display metadata. Keep these readable fields in the record for display and RAG. Tokenization produces separate derived data for indexing. Use the source snapshot above for dataset provenance and the stable TMDB ID for individual movie references. The same string `movie_id` identifies documents, postings, search results, and qrels. Treat IDs as opaque strings for joins and lexicographic ordering, including when reading CSV.
+Build searchable text by joining `title`, `overview`, genre names, keyword names, `top_cast` names, and `production_companies` names in that order with newline separators, skipping empty values. This supports information needs about plots, actors, and production companies through the same text search. `producers` and `budget` remain display metadata and are not indexed; filtering is not yet specified. Only the retained top five cast members are searchable, and missing credits or company names can cause relevant movies to be missed. Name tokens are matched as text: this does not guarantee exact-person or exact-company matches, nor field-specific ranking. Keep these readable fields in the record for display and RAG; tokenization produces separate derived data for indexing. The same string `movie_id` identifies documents, postings, search results, and qrels. Treat IDs as opaque strings for joins and lexicographic ordering, including when reading CSV (avoid numeric inference).
+
+Use the source snapshot above for dataset provenance and the stable TMDB ID for individual movie references.
 
 Illustrative synthetic record (not a dataset claim):
 
