@@ -1,6 +1,6 @@
 # movie_search
 
-This is the planned home of the core Python retrieval package. Only documentation exists here currently.
+This is the home of the shared Python retrieval code. [Corpus preparation](corpus.py) validates the source CSVs and builds readable movie records. The [data guide](../../data/README.md) documents the input, schema, and reproduction steps.
 
 | Planned module | Responsibility |
 | --- | --- |

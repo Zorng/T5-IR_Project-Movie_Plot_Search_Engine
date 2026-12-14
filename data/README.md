@@ -1,6 +1,6 @@
 # Data
 
-Use the TMDB 5000 Movie Dataset from Kaggle (approximately 4,803 records before cleaning). Measure the final usable corpus size after preprocessing.
+The corpus uses the [TMDB 5000 Movie Dataset, version 2](https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata/versions/2), published by The Movie Database on Kaggle. Both supplied CSVs matched the published version 2 files byte for byte.
 
 | Folder | What belongs here |
 | --- | --- |
@@ -11,10 +11,47 @@ Use the TMDB 5000 Movie Dataset from Kaggle (approximately 4,803 records before 
 
 ## Preparing the corpus
 
-- Record the dataset source/version and cleaning decisions so others can reproduce the data.
-- Treat each movie as one document: title, overview, genre names, and keyword names. Keep stable movie IDs, production companies, producers, top-billed cast, and budget; retain release dates and runtimes where available. Record dataset provenance once for the corpus.
-- Check English-language coverage, duplicates, and missing summaries. Record how many movies are retained or excluded.
-- Store cleaned records here; save generated search indexes in `artifacts/`.
+### Input fingerprints
+
+| File under `data/raw/` | SHA-256 |
+| --- | --- |
+| `tmdb_5000_movies.csv` | `1e0584a8dd374120e4ed4f2b81f0d2bd0eb95a554708e4a350d00ed5c46d2825` |
+| `tmdb_5000_credits.csv` | `9d0050599ff88d40366c4841204b1489862bca346bfa46c20b05a65d14508435` |
+
+### Reproduce the preparation
+
+1. Place the two version 2 CSVs in `data/raw/` with the filenames above. Keep the original files unchanged.
+2. From the project root, use a Python 3.11 or newer environment. Python 3.13.16 was used to verify the notebook. Install the notebook dependencies and start JupyterLab.
+
+   ```sh
+   python -m pip install jupyterlab==4.6.6 langdetect==1.0.9
+   python -m jupyterlab
+   ```
+
+3. Open [the exploration notebook](../notebook/01_data_exploration.ipynb) and choose **Restart Kernel and Run All Cells**. It calls [the shared corpus module](../src/movie_search/corpus.py), displays validation results, and writes `data/processed/movies.jsonl`. It locates inputs relative to the repository and also runs with the notebook directory as its working directory.
+
+For a headless run from the project root, the following command refreshes the notebook's saved outputs and rebuilds the corpus.
+
+```sh
+python -m nbconvert --to notebook --execute --inplace notebook/01_data_exploration.ipynb --ExecutePreprocessor.timeout=180
+```
+
+The output for these inputs has SHA-256 `27ec7ed388cc68544413277a5ef28618f40f7ece0daf1936fdb93449e4714797`. Records are ordered lexicographically by `movie_id`. Keep raw and generated corpus files outside version control.
+
+### Results for this snapshot
+
+| Check | Result |
+| --- | --- |
+| Movie rows | 4,803 input = 4,799 retained + 4 excluded for blank overviews |
+| Credits rows | 4,803 input, one matching credits row per input movie |
+| IDs and duplicate records | No missing or invalid IDs, repeated IDs, exact duplicate records, or unmatched IDs in either CSV |
+| Required text | No missing titles. Four blank overviews were excluded, including `370980` and `459488`. |
+| Structured metadata | No malformed JSON. One whitespace-only keyword name was dropped from each of `10956` and `338`. Both movies were retained. |
+| Unknown values among retained records | 1,036 null budgets, one null release date, and no null runtimes |
+| English coverage | The source labels 4,505 input movies `en`. Among the 4,799 retained overviews, automatic detection estimated 4,793 English (99.9%), two non-English, and four undetermined. |
+| Historical coverage | Known release dates of retained movies run from 1916-09-04 through 2017-02-03. The snapshot supports historical searches within an incomplete collection, and releases after the cutoff are outside it. |
+
+The notebook checks overview text independently of the source movie language. It uses [langdetect 1.0.9](https://pypi.org/project/langdetect/1.0.9/) with seed `0` and marks results as undetermined for texts with fewer than 20 letters, failed detections, or a top score below `0.90`. These are estimates, especially for short or multilingual summaries. Language is reported for coverage. All movies meeting the content and metadata rules are retained.
 
 ## Evaluation data
 
@@ -24,15 +61,15 @@ Document relevance thresholds and cutoffs. Unjudged movies are not automatically
 
 Raw and processed files are ignored by Git. Commit small, reviewed evaluation files and keep credentials outside the repository.
 
-## Planned processed movie contract
+## Processed movie contract
 
-This contract is a proposal for team review; the preparation pipeline is not implemented. The supplied file is not present locally. A [public sample of the same named dataset](https://gist.github.com/cicerojmm/f95a54d4f76de3c84415d0f703aa7e3c) shows numeric `id`, readable `title` and `overview`, and `genres` and `keywords` as JSON-encoded arrays of objects with `name`. Verify these observations against the actual supplied file before finalizing the contract.
+The supplied CSVs confirm that the movie ID is in `id`, the readable text is in `title` and `overview`, and fields such as `genres` and `keywords` contain JSON arrays with named entries. The credits file uses `movie_id` and stores cast and crew as JSON arrays.
 
 Store one UTF-8 JSON object per line in `processed/movies.jsonl`. All keys below are present; optional values use the representations stated rather than being omitted.
 
 | Field | Type | Required / missing behavior |
 | --- | --- | --- |
-| `movie_id` | string | Required; canonical decimal form of the source TMDB `id`, with no leading zeros. Reject missing, invalid, or duplicate IDs and report them. |
+| `movie_id` | string | Required. Canonical decimal form of the source TMDB `id`, with no leading zeros. Reject missing or invalid IDs and resolve repeated IDs as described below. |
 | `title` | string | Required and nonempty after trimming; exclude and count records without it. |
 | `overview` | string | Required and nonempty after trimming; exclude and count records without a usable plot. |
 | `genres` | array of strings | Required key; extract names from the source JSON array; `[]` when missing or empty. |
@@ -44,9 +81,11 @@ Store one UTF-8 JSON object per line in `processed/movies.jsonl`. All keys below
 | `release_date` | string or null | Optional; ISO `YYYY-MM-DD` when valid, otherwise `null`. |
 | `runtime_minutes` | number or null | Optional; nonnegative minutes when valid, otherwise `null`. |
 
-Join movie `id` to credits `movie_id` after validating and canonicalizing both as strings. Retain movies with no matching credits, use empty credits lists, and report unmatched, duplicate, and malformed credit records for review; do not silently choose between conflicting duplicates. Malformed genre, keyword, company, cast, or crew JSON must be reported and quarantined for review, not silently treated as empty. Deduplicate only after checking duplicate IDs for conflicts; do not merge different IDs based on title. Record excluded counts and the input version/fingerprint. Validate language coverage rather than assuming `original_language` identifies the language of every overview.
+Join movie `id` to credits `movie_id` after validating and canonicalizing both as strings. Repeated IDs with identical non-ID source fields keep their first row. All rows sharing an ID with conflicting values are quarantined. Different IDs are kept distinct even if titles match.
 
-Build searchable text by joining `title`, `overview`, genre names, and keyword names in that order with newline separators, skipping empty values. The new company, producer, cast, and budget fields are metadata for display, not included in searchable text under this initial proposal; filtering is not yet specified. Keep these readable fields in the record for display and RAG; tokenization produces separate derived data for indexing. The same string `movie_id` identifies documents, postings, search results, and qrels. Treat IDs as opaque strings for joins and lexicographic ordering, including when reading CSV (avoid numeric inference).
+Each excluded movie receives one primary reason. Row width and ID checks take precedence, then missing title, missing overview, and malformed metadata. Diagnostic counts can overlap. Malformed JSON and incompatible structured metadata quarantine the affected movie or credits row for review. The report identifies each problem by CSV record number (first data record is 1), ID where available, and field. A whitespace-only keyword name in a valid array is a recoverable entry-level issue. Discard the entry and record it in the report. Movies with missing, conflicting, or unusable credits remain usable with empty producers and cast lists. Unmatched credits are reported separately.
+
+Build searchable text by joining `title`, `overview`, genre names, and keyword names in that order with newline separators, skipping empty values. Company, producer, cast, and budget fields are display metadata. Keep these readable fields in the record for display and RAG. Tokenization produces separate derived data for indexing. Use the source snapshot above for dataset provenance and the stable TMDB ID for individual movie references. The same string `movie_id` identifies documents, postings, search results, and qrels. Treat IDs as opaque strings for joins and lexicographic ordering, including when reading CSV.
 
 Illustrative synthetic record (not a dataset claim):
 

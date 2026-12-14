@@ -4,12 +4,12 @@ Use Jupyter notebooks for exploration, explanation, and reproducible experiments
 
 ## Planned sequence
 
-1. `01_data_exploration.ipynb`: inspect source fields, language coverage, missing summaries, duplicates, and usable corpus size.
+1. [Data exploration](01_data_exploration.ipynb) inspects the source CSVs and reproduces the cleaned corpus. Follow the [data guide](../data/README.md#reproduce-the-preparation) to run it.
 2. `02_preprocessing.ipynb`: compare normalization choices and inspect resulting tokens.
 3. `03_retrieval.ipynb`: demonstrate the inverted index, Boolean search, TF-IDF/cosine, and BM25.
 4. `04_evaluation.ipynb`: compare methods using fixed queries, judgments, metrics, and configurations.
 
-These notebooks are planned, not created yet. Import reusable code from [movie_search](../src/movie_search/README.md), rather than maintaining duplicate functions.
+Notebooks 02–04 are planned. Import reusable code from [movie_search](../src/movie_search/README.md) so the notebooks and application use the same functions.
 
 ## Reproducibility checklist
 
@@ -20,4 +20,4 @@ These notebooks are planned, not created yet. Import reusable code from [movie_s
 - Keep relevant figures and tables in the notebooks with the experiment results.
 - Avoid huge outputs, credentials, and personal absolute paths in committed notebooks.
 
-Use the same Python environment as the shared package and backend. Document how project-root paths are resolved when notebook setup is implemented.
+Use the same Python environment as the shared package and backend. The exploration notebook locates the project root by looking for the shared corpus module from its working directory and parent directories.
