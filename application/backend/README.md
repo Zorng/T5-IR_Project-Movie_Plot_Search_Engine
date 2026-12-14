@@ -5,12 +5,12 @@ This folder will contain a thin HTTP layer around the shared Python IR implement
 ## Responsibilities
 
 1. Load cleaned movie records and a compatible saved index build at startup.
-2. Validate incoming query text, retrieval method, and result limit.
-3. Call functions from `movie_search` and preserve their ranking order.
+2. Validate incoming query text and result limit.
+3. Call both TF-IDF and BM25 through `movie_search` for the same query and preserve each ranking order.
 4. Attach movie metadata and return structured JSON.
 5. Return clear validation errors and distinguish a valid empty search from unavailable artifacts.
 
-Implement the [application API agreement](../README.md). Document how empty or stop-word-only queries are handled, limit `top_k`, and pass method parameters through explicitly. If artifacts are missing or incompatible, report that condition rather than rebuilding during a user request.
+Implement the [application API agreement](../README.md). Document how empty or stop-word-only queries are handled, validate `limit`, and return unavailable evaluation metrics as specified in the proposed contract. If artifacts are missing or incompatible, report that condition rather than rebuilding during a user request.
 
 ## Boundaries
 

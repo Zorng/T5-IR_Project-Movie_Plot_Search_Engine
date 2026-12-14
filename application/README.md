@@ -1,29 +1,39 @@
 # Application
 
-The application demonstrates the IR work with a **React + TypeScript frontend** and a **FastAPI backend**. Keep it small: a query input, retrieval-method selection, and ranked movie results. Optional filters can follow once the baseline works.
+The application compares TF-IDF and BM25 results for the same movie query using a **React + TypeScript frontend** and a **FastAPI backend**. One search runs both methods; the user does not select a method.
 
-- [Frontend](frontend/README.md): user interface and HTTP requests.
-- [Backend](backend/README.md): validation, shared retrieval calls, and JSON responses.
-- [Shared Python implementation](../src/movie_search/README.md): actual IR algorithms.
+- [Frontend](frontend/README.md): comparison interface and repository adapter.
+- [Backend](backend/README.md): validation and shared retrieval calls.
+- [Shared Python implementation](../src/movie_search/README.md): IR algorithms.
 
 ## Architecture
 
 `React → FastAPI → movie_search package → loaded indexes and movie records`
 
-Do not implement ranking in TypeScript or copy notebook functions into the API. The API should call the same Python implementation used in evaluation. No Spring Boot service or database is required for the initial scope.
+The backend calls the shared Python implementation once for each ranking method and combines the results. It does not duplicate ranking algorithms or run notebooks. No separate database is required initially.
 
-## Initial interface agreement
+## Proposed comparison API
 
-The proposed endpoint is `POST /api/search`. Finalize the request/response types together before wiring the frontend. It is a design contract, not an endpoint that exists yet.
+`POST /api/search` is a proposed endpoint, not an implemented service. It accepts one query and result limit, with no method selector:
+
+```json
+{"query":"space exploration and survival","limit":10}
+```
+
+The proposed response groups results by method. Each hit contains the movie metadata and its method-specific score. This example is illustrative; the movie and scores are not measured results.
 
 ```json
 {
-  "query": "space exploration and survival",
-  "method": "bm25",
-  "top_k": 10
+  "tfidf": {
+    "hits": [{"movie": {"movie_id": "123", "title": "Beyond the Stars", "overview": "A crew searches for a new home in space.", "genres": ["Science Fiction"], "keywords": ["space travel"], "top_cast": ["Sam Kim"], "production_companies": ["Example Pictures"]}, "score": 0.42}],
+    "evaluation": null
+  },
+  "bm25": {"hits": [], "evaluation": null}
 }
 ```
 
-Support `bm25`, `tfidf`, and `boolean` as retrieval methods. Boolean requests should additionally specify a documented mode or expression syntax; do not silently interpret arbitrary text as a Boolean expression. Return a results array with movie ID, title, overview, genres, source reference, and score. Boolean results can use a null score because membership is not a relevance score. An empty result list is a successful search with no matches.
+`hits` preserve each method's ranked order and contain at most `limit` items. Scores retain full precision and must not be compared numerically across different methods. An empty or stop-word-only query and no matches produce empty hit lists. Reject invalid limits and return a clear error if either retrieval method or its artifacts are unavailable; do not silently substitute one method's results for another's. Movie fields shown above are the minimum used by the current frontend; the backend may return additional agreed metadata.
 
-Keep scores method-specific: a BM25 score and a cosine score are not directly comparable. Add a development proxy or an explicit CORS configuration when separate frontend/backend development servers are introduced. Run commands will be documented after scaffolding.
+`evaluation` is `null` when relevance judgments or an applicable evaluation are unavailable. If per-query metrics are provided, use `ndcgAt5`, `precisionAt5`, `recallAt5` and `f1At5`, each a number or `null` when undefined. Do not compute relevance metrics for arbitrary queries without applicable judgments. Confirm cutoff, judgment scope and metric semantics with the evaluation task before implementing this part of the API.
+
+The shared Python `search` function can still accept a method internally: the backend orchestrates its two calls. Boolean retrieval remains in project scope but is not part of this comparison screen or endpoint contract. Add a development proxy or explicit CORS configuration when connecting separate servers.
