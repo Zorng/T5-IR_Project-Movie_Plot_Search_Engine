@@ -1,6 +1,6 @@
 # Frontend — React + TypeScript
 
-A Vite-based frontend for the movie plot search application. The starter currently displays a placeholder; search and backend integration are still to be implemented.
+A Vite-based frontend for the movie plot search application. The comparison screen currently uses a dummy repository backed by fictional fixture records; backend integration is still to be implemented.
 
 ## Getting started
 
@@ -21,4 +21,6 @@ npm run preview
 
 ## Planned work
 
-Add query input, method selection, movie results, and loading, empty and error states. Keep API types and calls separate, preserve the backend's result order, and use the shared search contract in [movie_search](../../src/movie_search/README.md). Do not put secrets in frontend configuration or implement retrieval algorithms in the browser.
+The UI calls `src/repository/index.ts`, which selects the fixture implementation of the asynchronous `MovieRepository` interface. The fixture uses a simple text filter and returns the same unranked matches for both methods, with unavailable scores and metrics.
+
+To connect the backend, implement `MovieRepository` in an API adapter and change the binding in `src/repository/index.ts`. The proposed comparison API returns both methods for one query; map its response to the frontend comparison types. Evaluation metrics require applicable relevance judgments and agreed metric semantics. Preserve backend ordering and do not put secrets or retrieval algorithms in the browser. See the [shared search contract](../../src/movie_search/README.md).
