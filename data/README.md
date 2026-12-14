@@ -12,7 +12,7 @@ Use the TMDB 5000 Movie Dataset from Kaggle (approximately 4,803 records before 
 ## Preparing the corpus
 
 - Record the dataset source/version and cleaning decisions so others can reproduce the data.
-- Treat each movie as one document: title, overview, genre names, and keyword names. Keep stable movie IDs, production companies, producers, top-billed cast, and budget; retain release dates and runtimes where available. Record dataset provenance once for the corpus.
+- Treat each movie as one document: title, overview, genre names, keyword names, top-billed cast, and production company names. Keep stable movie IDs, production companies, producers, top-billed cast, and budget; retain release dates and runtimes where available. Record dataset provenance once for the corpus.
 - Check English-language coverage, duplicates, and missing summaries. Record how many movies are retained or excluded.
 - Store cleaned records here; save generated search indexes in `artifacts/`.
 
@@ -46,7 +46,7 @@ Store one UTF-8 JSON object per line in `processed/movies.jsonl`. All keys below
 
 Join movie `id` to credits `movie_id` after validating and canonicalizing both as strings. Retain movies with no matching credits, use empty credits lists, and report unmatched, duplicate, and malformed credit records for review; do not silently choose between conflicting duplicates. Malformed genre, keyword, company, cast, or crew JSON must be reported and quarantined for review, not silently treated as empty. Deduplicate only after checking duplicate IDs for conflicts; do not merge different IDs based on title. Record excluded counts and the input version/fingerprint. Validate language coverage rather than assuming `original_language` identifies the language of every overview.
 
-Build searchable text by joining `title`, `overview`, genre names, and keyword names in that order with newline separators, skipping empty values. The new company, producer, cast, and budget fields are metadata for display, not included in searchable text under this initial proposal; filtering is not yet specified. Keep these readable fields in the record for display and RAG; tokenization produces separate derived data for indexing. The same string `movie_id` identifies documents, postings, search results, and qrels. Treat IDs as opaque strings for joins and lexicographic ordering, including when reading CSV (avoid numeric inference).
+Build searchable text by joining `title`, `overview`, genre names, keyword names, `top_cast` names, and `production_companies` names in that order with newline separators, skipping empty values. This supports information needs about plots, actors, and production companies through the same text search. `producers` and `budget` remain display metadata and are not indexed; filtering is not yet specified. Only the retained top five cast members are searchable, and missing credits or company names can cause relevant movies to be missed. Name tokens are matched as text: this does not guarantee exact-person or exact-company matches, nor field-specific ranking. Keep these readable fields in the record for display and RAG; tokenization produces separate derived data for indexing. The same string `movie_id` identifies documents, postings, search results, and qrels. Treat IDs as opaque strings for joins and lexicographic ordering, including when reading CSV (avoid numeric inference).
 
 Illustrative synthetic record (not a dataset claim):
 
