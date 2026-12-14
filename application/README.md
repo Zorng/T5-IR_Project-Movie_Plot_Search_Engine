@@ -14,10 +14,10 @@ The backend calls the shared Python implementation once for each ranking method 
 
 ## Proposed comparison API
 
-`POST /api/search` is a proposed endpoint, not an implemented service. It accepts one query and result limit, with no method selector:
+`POST /api/search` is a proposed endpoint, not an implemented service. It accepts one query, result limit, and BM25 configuration, with no method selector:
 
 ```json
-{"query":"space exploration and survival","limit":10}
+{"query":"space exploration and survival","limit":10,"bm25":{"k1":1.2,"b":0.75}}
 ```
 
 The proposed response groups results by method. Each hit contains the movie metadata and its method-specific score. This example is illustrative; the movie and scores are not measured results.
@@ -28,9 +28,11 @@ The proposed response groups results by method. Each hit contains the movie meta
     "hits": [{"movie": {"movie_id": "123", "title": "Beyond the Stars", "overview": "A crew searches for a new home in space.", "genres": ["Science Fiction"], "keywords": ["space travel"], "top_cast": ["Sam Kim"], "production_companies": ["Example Pictures"]}, "score": 0.42}],
     "evaluation": null
   },
-  "bm25": {"hits": [], "evaluation": null}
+  "bm25": {"hits": [], "evaluation": null, "config": {"k1": 1.2, "b": 0.75}}
 }
 ```
+
+The UI defaults to `k1 = 1.2` and `b = 0.75`; the backend validates finite `k1 >= 0` and `0 <= b <= 1`, applies these values only to BM25, and returns the effective settings in `bm25.config`. Evaluation, if available, must correspond to that query and configuration.
 
 `hits` preserve each method's ranked order and contain at most `limit` items. Scores retain full precision and must not be compared numerically across different methods. An empty or stop-word-only query and no matches produce empty hit lists. Reject invalid limits and return a clear error if either retrieval method or its artifacts are unavailable; do not silently substitute one method's results for another's. Movie fields shown above are the minimum used by the current frontend; the backend may return additional agreed metadata.
 
