@@ -5,3 +5,7 @@ Add small, meaningful correctness tests as the retrieval code is implemented. Us
 Cover repeated-term counts, document frequencies, sorted unique postings, Boolean operations (including empty lists and NOT's document universe), zero-vector cosine, BM25 parameter forwarding, deterministic ties, and `top_k` limits. Verify artifact save/load preserves retrieval results and that the API calls the same retrieval implementation as the notebooks.
 
 Evaluation on movie queries measures relevance; it does not replace these algorithm checks. No test suite or runner is configured yet. Record the test command when the Python project is initialized.
+
+## Shared movie fixture
+
+[`data/fixtures/movies.jsonl`](../data/fixtures/movies.jsonl) contains 15 fictional processed movie records for development and small correctness checks. Load each line as JSON; `movie_id` is a string. The fixture includes repeated terms, overlapping topics, `cat` versus `catalog`, empty metadata, null values, and IDs that illustrate lexicographic ordering. It is not the Kaggle corpus or a set of relevance judgments. Add test-specific fixtures when a case needs different data.

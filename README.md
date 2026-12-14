@@ -33,6 +33,7 @@ IR_project/
 ├── data/
 │   ├── raw/               # Original downloaded input
 │   ├── processed/         # Cleaned movie documents
+│   ├── fixtures/          # Shared synthetic movie records
 │   └── judgments/         # Evaluation queries and relevance labels
 ├── artifacts/             # Saved indexes, statistics, and vectors
 ├── scripts/               # Future repeatable data/index/evaluation commands
