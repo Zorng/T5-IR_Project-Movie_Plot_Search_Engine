@@ -41,22 +41,7 @@ IR_project/
 
 ## How the pieces connect
 
-```mermaid
-flowchart TD
-    raw["Kaggle movie dataset"] --> prep["Validate and prepare movie records"]
-    prep --> records["Processed records"]
-    records --> index["Build retrieval artifacts"]
-    index --> retrieval["Shared search code"]
-    frontend["React frontend"] <--> backend["FastAPI backend"]
-    backend <--> retrieval
-    records --> backend
-    retrieval --> rag["RAG over retrieved records"]
-    rag --> backend
-    judgments["Queries and relevance judgments"] --> experiments["Notebook experiments"]
-    retrieval --> experiments
-    records --> experiments
-    experiments --> results["Evaluation and error analysis"]
-```
+![f](./assets/00_pipeline_overview.png)
 
 This is the planned architecture; RAG implementation follows Session 10.
 
