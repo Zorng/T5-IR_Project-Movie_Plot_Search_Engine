@@ -5,11 +5,11 @@ Use Jupyter notebooks for exploration, explanation, and reproducible experiments
 ## Planned sequence
 
 1. [Data exploration](01_data_exploration.ipynb) inspects the source CSVs and reproduces the cleaned corpus. Follow the [data guide](../data/README.md#reproduce-the-preparation) to run it.
-2. `02_preprocessing.ipynb`: compare normalization choices and inspect resulting tokens.
+2. [Preprocessing](02_preprocessing.ipynb) shows each tokenization rule on examples and the shared fixture. It needs only `data/fixtures/`.
 3. `03_retrieval.ipynb`: demonstrate the inverted index, Boolean search, TF-IDF/cosine, and BM25.
 4. `04_evaluation.ipynb`: compare methods using fixed queries, judgments, metrics, and configurations.
 
-Notebooks 02–04 are planned. Import reusable code from [movie_search](../src/movie_search/README.md) so the notebooks and application use the same functions.
+Notebooks 03–04 are planned. Import reusable code from [movie_search](../src/movie_search/README.md) so the notebooks and application use the same functions.
 
 ## Reproducibility checklist
 
