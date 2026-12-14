@@ -1,1 +1,0 @@
-- other stack such as java springboot or node.js as backend were also considered. However, it seem a Python based backend framework such as fastapi would make the integration of the to be implemented functions as output of the IR easier into the backend as service.

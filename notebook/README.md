@@ -17,7 +17,7 @@ These notebooks are planned, not created yet. Import reusable code from [movie_s
 - Record the dataset/build ID, preprocessing settings, parameters, and random seed where used.
 - Keep development queries separate from final evaluation queries.
 - Save reusable indexes in `artifacts/`, not in notebook output cells.
-- Export selected report figures and tables to `report/figures/` and `report/tables/`.
+- Keep relevant figures and tables in the notebooks with the experiment results.
 - Avoid huge outputs, credentials, and personal absolute paths in committed notebooks.
 
 Use the same Python environment as the shared package and backend. Document how project-root paths are resolved when notebook setup is implemented.

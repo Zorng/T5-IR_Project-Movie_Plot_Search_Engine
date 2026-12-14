@@ -36,23 +36,29 @@ IR_project/
 │   └── judgments/         # Evaluation queries and relevance labels
 ├── artifacts/             # Saved indexes, statistics, and vectors
 ├── scripts/               # Future repeatable data/index/evaluation commands
-├── tests/                 # Retrieval correctness checks
-└── report/
-    ├── section_01/        # Introduction and information need
-    ├── section_02/        # Corpus and preprocessing
-    ├── section_03/        # Indexing and retrieval methods
-    ├── section_04/        # Evaluation design and results
-    ├── section_05/        # Application and system design
-    ├── section_06/        # Discussion and conclusion
-    ├── figures/
-    └── tables/
+└── tests/                 # Retrieval correctness checks
 ```
 
 ## How the pieces connect
 
-![Planned movie search architecture: data preparation, classical retrieval, required RAG, and evaluation](./report/figures/00_.png)
+```mermaid
+flowchart TD
+    raw["Kaggle movie dataset"] --> prep["Validate and prepare movie records"]
+    prep --> records["Processed records"]
+    records --> index["Build retrieval artifacts"]
+    index --> retrieval["Shared search code"]
+    frontend["React frontend"] <--> backend["FastAPI backend"]
+    backend <--> retrieval
+    records --> backend
+    retrieval --> rag["RAG over retrieved records"]
+    rag --> backend
+    judgments["Queries and relevance judgments"] --> experiments["Notebook experiments"]
+    retrieval --> experiments
+    records --> experiments
+    experiments --> results["Evaluation and error analysis"]
+```
 
-Diagram source: [00_mermaid.md](report/figures/00_mermaid.md). This shows the planned architecture; RAG implementation follows Session 10.
+This is the planned architecture; RAG implementation follows Session 10.
 
 Develop and explain algorithms in notebooks, then move reusable functions into `src/movie_search/`. Import those functions from both notebooks and the backend; do not maintain independent copies of BM25 or preprocessing. The backend loads a compatible artifact build at startup rather than rebuilding indexes for every request.
 
@@ -72,7 +78,7 @@ Keep raw inputs unchanged. Record the dataset source/version, cleaning decisions
 4. Save a reproducible artifact build and check it with small correctness tests.
 5. Connect the FastAPI search endpoint, then the React interface.
 6. Evaluate classical retrieval and record results; after Session 10, implement and evaluate RAG over the working retrieval pipeline.
-7. Save supporting figures and tables and write copy-ready report sections throughout the project.
+7. Keep experiment results and evidence in the relevant notebooks for the presentation and evaluation.
 
 Python dependency management will live in a root `pyproject.toml` when the package is initialized; frontend dependencies will live in `application/frontend/package.json`. These files do not exist yet. Add tested installation and run commands as part of implementation rather than documenting commands that cannot run.
 
@@ -86,7 +92,7 @@ Python dependency management will live in a root `pyproject.toml` when the packa
 | Sar Sovannita | Define the evaluation protocol, queries, development/final splits, and relevance guidelines. Coordinate labeling, judgment coverage, disagreement review, and RAG answer reviews. |
 | Lim Ieangzorng | Build the frontend and backend; integrate retrieval and RAG. Coordinate the project, end-to-end checks, and final presentation/demo. |
 
-Everyone contributes relevance labels and RAG answer reviews, checks their own component, and supplies their own report content, slides, evidence, and reproducible run steps. Each member must understand the complete system. Agree on document formats, artifact formats, and search/RAG interfaces before integration.
+Everyone contributes relevance labels and RAG answer reviews, checks their own component, and contributes slides, evidence, and reproducible run steps. Each member must understand the complete system. Agree on document formats, artifact formats, and search/RAG interfaces before integration.
 
 RAG implementation follows Session 10. Until then, complete data preparation and classical search, contribute to shared judgments, and document completed work. Reassess workloads after the first working search pipeline.
 
@@ -104,7 +110,7 @@ Member aliases are used here to explain responsibilities. Keep all backlog title
 
 For dependent tasks, agree on interfaces early and use small fixtures or sample responses while waiting. Avoid routinely branching from another member's unfinished branch.
 
-Commit source code, notebooks, reviewed report material, and non-sensitive evaluation labels. Raw datasets, generated search artifacts, local environments, and secrets are ignored by default. Before committing notebooks, remove enormous outputs and local machine paths.
+Commit source code, notebooks, and non-sensitive evaluation labels. Raw datasets, generated search artifacts, local environments, and secrets are ignored by default. Before committing notebooks, remove enormous outputs and local machine paths.
 
 ## Area guides
 
@@ -115,4 +121,3 @@ Commit source code, notebooks, reviewed report material, and non-sensitive evalu
 - [Artifacts](artifacts/README.md)
 - [Scripts](scripts/README.md)
 - [Tests](tests/README.md)
-- [Report](report/README.md)
