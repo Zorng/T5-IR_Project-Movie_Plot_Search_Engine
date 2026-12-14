@@ -1,18 +1,24 @@
 # Frontend — React + TypeScript
 
-This folder will contain the browser interface. No frontend has been scaffolded yet.
+A Vite-based frontend for the movie plot search application. The starter currently displays a placeholder; search and backend integration are still to be implemented.
 
-## Initial features
+## Getting started
 
-- Query input and search action.
-- Retrieval-method selection: Boolean, TF-IDF/cosine, and BM25.
-- Ranked movie cards showing title, overview, genres, source reference, and the returned score where appropriate.
-- Loading, no-results, and request-error states.
+From `application/frontend/`, use Node.js 20.19+ or 22.12+ (as required by Vite):
 
-Keep styling simple and readable. Accounts, saved movies, chat, and administrative pages are outside the initial scope.
+```sh
+npm ci
+npm run dev
+```
 
-## Implementation guidelines
+Open the local URL printed by Vite. For validation and a production build:
 
-Keep search request/response types and the API client in a small dedicated module. Use the [application API agreement](../README.md) with the backend owner. Preserve the order returned by the backend; do not recompute or reorder ranking scores in the browser. Render movie text as text rather than injecting dataset HTML. Keep the API base URL configurable and never put secrets in frontend configuration.
+```sh
+npm run lint
+npm run build
+npm run preview
+```
 
-Suggested implementation folders are `src/components/`, `src/api/`, and `src/types/`; create them when needed. Add `package.json`, a dependency lockfile, and verified install/development/build commands when initializing the application.
+## Planned work
+
+Add query input, method selection, movie results, and loading, empty and error states. Keep API types and calls separate, preserve the backend's result order, and use the shared search contract in [movie_search](../../src/movie_search/README.md). Do not put secrets in frontend configuration or implement retrieval algorithms in the browser.
