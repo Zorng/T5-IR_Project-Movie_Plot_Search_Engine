@@ -25,3 +25,36 @@ This is the planned home of the core Python retrieval package. Only documentatio
 - Keep returned results independent of frontend formatting.
 
 Notebooks can prototype a method, but once shared, the package becomes its single implementation. Verify it against hand-calculated examples before evaluating the full corpus.
+
+## Planned shared interface contract
+
+These signatures and examples are proposed interfaces, not implemented Python functions or HTTP endpoints. `MovieRecord` refers to the schema in [data/README.md](../../data/README.md). The implementation task will define concrete classes and artifact formats while preserving this behavior.
+
+```python
+build_document(record: MovieRecord) -> str
+preprocess(text: str, config: PreprocessConfig) -> list[str]
+search(query: str, method: str, limit: int, index: SearchIndex) -> list[SearchResult]
+```
+
+`build_document` combines the readable fields exactly as specified in the data contract. `preprocess` returns normalized tokens in order, retaining repetitions; documents and query operands use the same versioned configuration. The exact tokenization, stop-word, and stemming settings are decided and recorded in the preprocessing task. The index stores that configuration, the corpus/build identifier, records, and sorted postings of string movie IDs; the backend loads a compatible index once and passes it to `search`.
+
+- Supported `method` values: `boolean`, `tfidf`, and `bm25`. `query` is a string. TF-IDF and BM25 take free text; Boolean takes explicit infix `AND`, `OR`, `NOT` and parentheses. Operators are uppercase, with precedence `NOT` > `AND` > `OR`; parentheses override precedence. A term is an unquoted operand that preprocessing must turn into exactly one token. Reject implicit operators, empty parentheses, unbalanced parentheses, missing operands, and operands producing zero or multiple tokens as invalid Boolean syntax. `NOT` complements against the IDs in the indexed corpus.
+- `limit` is a positive integer, default 10 at the caller; return at most that many results. Reject invalid limits. Empty or whitespace-only queries, and free-text queries with no tokens after preprocessing, return an empty list. Unsupported methods and invalid Boolean syntax raise distinct validation errors for the backend to translate into client errors; no matches returns an empty list.
+- Every result contains `movie_id`, `title`, `overview`, `genres`, `production_companies`, `producers`, `top_cast`, and `budget` copied from its record. Ranked results also contain a numeric `score`; Boolean results omit `score`. TF-IDF and BM25 return positive-scoring matches only. Rank by descending full-precision score, then ascending lexicographic `movie_id`; Boolean results use ascending lexicographic `movie_id`. Apply the limit after ordering. Keep full precision internally and round only in the display layer.
+
+Illustrative search and output, using the synthetic data record in the data contract. The score is a made-up example of response shape, not a measured result:
+
+```python
+search("space travel", method="bm25", limit=5, index=index)
+# [{"movie_id": "123", "title": "Beyond the Stars",
+#   "overview": "A crew searches for a new home in space.",
+#   "genres": ["Science Fiction"],
+#   "production_companies": ["Example Pictures"], "producers": ["Alex Lee"],
+#   "top_cast": ["Sam Kim"], "budget": 1000000,
+#   "score": 1.23456789}]
+
+search("space AND travel", method="boolean", limit=5, index=index)
+# Same display fields and movie ID for a match, without a score.
+```
+
+These examples assume the configured preprocessing preserves `space` and `travel` and the corresponding documents are present. The backend can serialize these records for the frontend and RAG; evaluation joins their IDs to qrels and uses the ranked order without rounding scores. Define and verify scoring formulas, default parameters, and index compatibility in their implementation tasks.
