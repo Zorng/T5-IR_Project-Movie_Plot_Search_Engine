@@ -26,6 +26,32 @@ This is the home of the shared Python retrieval code. [Corpus preparation](corpu
 
 Notebooks can prototype a method, but once shared, the package becomes its single implementation. Verify it against hand-calculated examples before evaluating the full corpus.
 
+## Preprocessing
+
+[`preprocessing.py`](preprocessing.py) is implemented. Documents and queries use the same two functions:
+
+```python
+from movie_search.preprocessing import build_document, preprocess
+
+preprocess(build_document(record))  # document tokens
+preprocess("Amélie in Apollo 13")   # query tokens: ['amelie', 'in', 'apollo', '13']
+```
+
+`build_document(record)` joins the searchable fields in the order defined in the [data contract](../../data/README.md), one value per line, skipping blank values. `preprocess(text, config)` returns tokens in order and keeps repeated tokens, so term frequency and document length stay correct.
+
+| Rule | Setting | Reason |
+| --- | --- | --- |
+| Lowercase with `casefold()` | `casefold=True` | "Space" and "space" are the same term. `casefold` is the Unicode-aware form of `lower()`. |
+| Strip accents (`é` → `e`) | `strip_accents=True` | Users type "amelie" on English keyboards. A letters-only `[a-z]` pattern would split "Amélie" into `am`, `lie`. |
+| A token is a run of letters or digits in any script | — | Non-English names stay whole. Spaces, punctuation, hyphens, apostrophes and underscores separate tokens: "Spider-Man" → `spider`, `man`; "Ocean's" → `ocean`, `s`. Queries are split the same way, so they still match. |
+| Keep numbers | `keep_numbers=True` | Titles such as "2012", "Apollo 13" and "Se7en" need them. |
+| No stop-word removal | — | Removing them empties queries such as "to be or not to be" and changes titles such as "The Others". BM25's IDF already gives very common words little weight. |
+| No stemming | — | A simple suffix stemmer merges unrelated words and splits related ones; `cat` and `catalog` must stay distinct. The cost is that "dream" does not match "dreams"; ranked-retrieval evaluation can show whether stemming would help. |
+
+Empty text, or text with no letters or digits, gives `[]`. Boolean operators are recognized by the Boolean parser before operands reach `preprocess`; there, `and`, `or` and `not` are ordinary tokens.
+
+`PreprocessConfig` records these settings and a `version` (currently `1`); `DEFAULT_CONFIG` is used when no config is passed. Save the config with every index build, and increase `version` whenever a rule changes so indexes built with old rules are rejected rather than silently mismatched. Checks are in [`tests/test_preprocessing.py`](../../tests/test_preprocessing.py).
+
 ## Planned shared interface contract
 
 These signatures and examples are proposed interfaces, not implemented Python functions or HTTP endpoints. `MovieRecord` refers to the schema in [data/README.md](../../data/README.md). The implementation task will define concrete classes and artifact formats while preserving this behavior.
