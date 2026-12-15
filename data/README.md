@@ -55,9 +55,49 @@ The notebook checks overview text independently of the source movie language. It
 
 ## Evaluation data
 
-Prepare around 20–25 queries. Store query text, information need, and split in `queries.jsonl`, and query ID, movie ID, and relevance grade in `qrels.csv`, both under `judgments/`. Agree on grades 0–3 and review disagreements together. Keep development and final evaluation queries separate.
+Evaluation files live under `judgments/`. The [evaluation protocol](judgments/protocol.md) defines the relevance rubric (grades 0–3, with 2 or higher counted as relevant), the cutoffs and metrics, the judged scope and the labeling procedure; this guide documents only the file formats. Unjudged movies are not irrelevant, so only explicitly judged pairs are ever recorded.
 
-Document relevance thresholds and cutoffs. Unjudged movies are not automatically irrelevant; report the scope of judgments when calculating recall.
+### Queries: `judgments/queries.jsonl`
+
+One UTF-8 JSON object per line, 24 queries (10 development, 14 final), ordered by `query_id`. Every key is present and no other keys are used.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `query_id` | string | Unique, stable ID: `q` plus two digits (`q01`–`q24`). Never reused or renumbered. |
+| `query` | string | The natural-language text typed into the search engine. No Boolean operators. |
+| `information_need` | string | One or two sentences on what a relevant movie must feature. Judges grade against this. |
+| `split` | string | `development` (for tuning) or `final` (reserved for one-time reporting). |
+
+Example line (not a real query in the file):
+
+```json
+{"query_id":"q99","query":"a crew searches for a new home","information_need":"Wants movies about people leaving their world to find a new place to live.","split":"development"}
+```
+
+### Relevance labels: `judgments/qrels.csv`
+
+Created after labeling; it does not exist yet. A header row `query_id,movie_id,relevance` followed by one row per judged pair.
+
+| Column | Type | Meaning |
+| --- | --- | --- |
+| `query_id` | string | A `query_id` from `queries.jsonl`. |
+| `movie_id` | string | The `movie_id` from `processed/movies.jsonl`. Read it as a string, with no numeric inference. |
+| `relevance` | integer | The single resolved grade: 0, 1, 2 or 3. |
+
+Each `(query_id, movie_id)` pair appears at most once. Rows are sorted by `query_id`, then `movie_id` as strings. Pairs that were not judged are absent, never written as 0. Binary relevance is derived at evaluation time (grade 2 or 3) and is not stored. The [processed movie contract](#processed-movie-contract) shows an illustrative row.
+
+### Supporting files
+
+The labeling task adds these next to `qrels.csv`; the protocol describes how each is produced and used.
+
+| File | Columns or content |
+| --- | --- |
+| `pools.csv` | `query_id,movie_id,sources,best_rank`: candidates to judge and where they came from |
+| `pools_meta.json` | Corpus SHA-256, method configurations, pool depth and random seeds |
+| `assignments.csv` | `query_id,judge_a,judge_b`: the two independent judges per query |
+| `annotations.csv` | `query_id,movie_id,judge,grade,note`: every raw grade, one row per judge and pair |
+| `resolutions.csv` | `query_id,movie_id,grades,method,final_grade,rationale`: each disagreement and how it was decided |
+| `calibration_log.md` | Calibration agreement and rubric clarifications |
 
 Raw and processed files are ignored by Git. Commit small, reviewed evaluation files and keep credentials outside the repository.
 
@@ -95,4 +135,4 @@ Illustrative synthetic record (not a dataset claim):
 {"movie_id":"123","title":"Beyond the Stars","overview":"A crew searches for a new home in space.","genres":["Science Fiction"],"keywords":["space travel"],"production_companies":["Example Pictures"],"producers":["Alex Lee"],"top_cast":["Sam Kim"],"budget":1000000,"release_date":null,"runtime_minutes":null}
 ```
 
-A judgment row uses the same ID, for example `q1,123,2` under `query_id,movie_id,relevance`; grades are integers 0–3, and only explicitly judged pairs are recorded. This row is illustrative, not an actual judgment.
+A judgment row uses the same ID, for example `q01,123,2` under `query_id,movie_id,relevance`; grades are integers 0–3, and only explicitly judged pairs are recorded. This row is illustrative, not an actual judgment.
