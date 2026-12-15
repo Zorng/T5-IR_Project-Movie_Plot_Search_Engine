@@ -10,6 +10,7 @@ This is the home of the shared Python retrieval code. [Corpus preparation](corpu
 | `tfidf.py` | TF-IDF vectors, norms, and cosine scoring |
 | `bm25.py` | BM25 scoring with explicit `k1` and `b` parameters |
 | `evaluation.py` | NDCG@k, Precision@k, Recall@k, and F1@k under declared judgment rules |
+| [`judgments.py`](judgments.py) | Candidate pools, judging sheets, disagreement resolution, `qrels.csv` building and checks, judgment coverage (no retrieval metrics) |
 | `storage.py` | Save/load versioned search artifacts and validate compatibility |
 | `search.py` | Coordinate retrieval and provide a common entry point |
 
@@ -94,6 +95,19 @@ Helpers: `term_postings(term)` (sorted IDs, `[]` for an unknown term), `document
 `save_index(index, build_dir)` writes `manifest.json`, `inverted_index.json`, `document_stats.json` and `records.json` into a new folder and refuses to overwrite an existing one. `load_index(build_dir, expected_corpus_id=None, config=DEFAULT_CONFIG)` raises `IncompatibleIndexError` when the build's format version, preprocessing configuration or corpus fingerprint does not match, or when its files disagree. See [artifacts/README.md](../../artifacts/README.md) for the layout and the build command.
 
 Checks are in [`tests/test_indexing.py`](../../tests/test_indexing.py), [`tests/test_boolean.py`](../../tests/test_boolean.py) and [`tests/test_storage.py`](../../tests/test_storage.py).
+
+## Relevance judgments
+
+[`judgments.py`](judgments.py) is implemented. It supports the labeling workflow in [`data/judgments/`](../../data/judgments/protocol.md): it builds candidate pools from retrieval runs, writes judging sheets, collects the grades, applies the disagreement rules, and builds and checks `qrels.csv`. It uses only the standard library and never creates a judgment. The command-line entry point is [`scripts/judgments.py`](../../scripts/judgments.py), the steps are in the [labeling runbook](../../data/judgments/labeling.md), and the checks are in [`tests/test_judgments.py`](../../tests/test_judgments.py).
+
+It does not compute retrieval metrics. `evaluation.py` must follow the [evaluation protocol](../../data/judgments/protocol.md):
+
+- A movie is relevant at grade 2 or 3. Grades 0 and 1 are not relevant.
+- A ranked movie with no entry in `qrels.csv` is unjudged. Score it as non-relevant, but never write it as 0 in `qrels.csv`, and report judged coverage.
+- Precision@k always divides by k. NDCG@k uses gain `2^grade - 1` and an ideal ranking built from all judged movies for the query, cut to k.
+- Boolean results are an unordered set and are reported separately from ranked results.
+
+To feed pooling, save each method's results for every query as `artifacts/runs/<method>.csv` with the columns `query_id,movie_id,rank` (rank 1 is best), and the Boolean result sets as `query_id,movie_id`. Use the same `movie_id` strings as the index.
 
 ## Planned shared interface contract
 
