@@ -1,42 +1,22 @@
 
 """Evaluation metrics for ranked and Boolean retrieval.
 
-Judgments for a query are stored as {movie_id: grade}.
-Grades are non-negative integers, and the project plans to use 0-3.
+Judgments use {movie_id: grade}, with grades from 0 to 3.
+A movie missing from the judgments is unjudged. It is different from
+grade 0, but counts as non-relevant and gives no gain during scoring.
+Unjudged movies are not removed from rankings.
 
-A movie without a judgment is considered unjudged, not automatically irrelevant.
+Evaluation rules:
+- Grade 2 or higher means relevant.
+- NDCG uses gain = 2**grade - 1 and discount = log2(rank + 1).
+- The ideal NDCG ranking uses all judged movies, not just retrieved ones.
+- Precision@k always divides by k.
+- Queries with no relevant movies are excluded from all metrics.
+- Judged coverage is reported with the evaluation results.
 
-Some evaluation rules are still waiting for the team's decision.
-For now, these rules are required arguments, so the code does not
-choose them automatically:
-
-- unjudged:
-    - "nonrelevant": treat unjudged movies as grade 0.
-    - "skip": remove unjudged movies before evaluation.
-- relevance_threshold: the minimum grade needed to count as relevant.
-- gain:
-    - "linear": use the grade as the gain.
-    - "exponential": use 2**grade - 1 as the gain.
-
-Metrics:
-
-- DCG@k: measures the relevance of results, giving higher-ranked
-  movies more weight.
-- IDCG@k: the best possible DCG using all judged movies.
-- NDCG@k: DCG divided by IDCG. Returns None if IDCG is 0.
-- Precision@k: relevant movies in the top k divided by k.
-- Recall@k: relevant movies in the top k divided by all relevant
-  judged movies. Returns None if there are no relevant movies.
-- F1@k: combines precision and recall. Returns None if recall
-  is undefined.
-
-None means the metric cannot be calculated for that query.
-mean_over_queries needs a rule for handling these values.
-
-Boolean retrieval returns an unordered set, so it uses set_metrics
-instead of the ranked evaluation metrics.
+Boolean retrieval uses set_metrics because its results have no ranking.
+evaluate_ranked_run evaluates one retrieval method across multiple queries.
 """
-
 
 from __future__ import annotations
 
@@ -46,9 +26,15 @@ from dataclasses import dataclass
 
 Judgments = Mapping[str, int]
 
-UNJUDGED_POLICIES = ("nonrelevant", "skip")
-GAIN_TYPES = ("linear", "exponential")
-UNDEFINED_POLICIES = ("exclude", "zero")
+MAX_GRADE = 3
+RELEVANCE_THRESHOLD = 2
+
+NDCG_CUTOFFS = (5, 10)
+PRECISION_CUTOFFS = (5, 10)
+RECALL_CUTOFFS = (10,)
+F1_CUTOFFS = (10,)
+COVERAGE_CUTOFF = 10
+FEW_RELEVANT = 3
 
 
 def _check_k(k: int) -> None:
@@ -57,48 +43,45 @@ def _check_k(k: int) -> None:
 
 
 def _check_judgments(judgments: Judgments) -> None:
-    """Check that movie IDs and relevance grades are valid."""
+    """Check movie IDs and relevance grades."""
     for movie_id, grade in judgments.items():
-
         if not isinstance(movie_id, str):
             raise TypeError("movie_id must be a string")
 
         if isinstance(grade, bool) or not isinstance(grade, int):
             raise ValueError("Relevance grade must be an integer")
 
-        if grade < 0:
-            raise ValueError("Relevance grade cannot be negative")
+        if not 0 <= grade <= MAX_GRADE:
+            raise ValueError(
+                f"Relevance grade must be between 0 and {MAX_GRADE}, got {grade}"
+            )
 
 
 def _check_threshold(relevance_threshold: int) -> None:
-    if isinstance(relevance_threshold, bool) or not isinstance(relevance_threshold, int) or relevance_threshold < 1:
-        # A threshold of 0 would make every judged movie relevant.
-        raise ValueError(f"relevance_threshold must be an integer >= 1, got {relevance_threshold!r}")
+    """Check that the relevance threshold is between 1 and 3."""
+    if (
+        isinstance(relevance_threshold, bool)
+        or not isinstance(relevance_threshold, int)
+        or not 1 <= relevance_threshold <= MAX_GRADE
+    ):
+        raise ValueError(
+            f"relevance_threshold must be an integer from 1 to {MAX_GRADE}, "
+            f"got {relevance_threshold!r}"
+        )
 
 
-def _apply_unjudged(ranked: Sequence[str], judgments: Judgments, unjudged: str) -> list[str]:
-    if unjudged not in UNJUDGED_POLICIES:
-        raise ValueError(f"unjudged must be one of {UNJUDGED_POLICIES}, got {unjudged!r}")
+def _check_ranking(ranked: Sequence[str]) -> None:
     if len(set(ranked)) != len(ranked):
         raise ValueError("ranked list contains duplicate movie IDs")
-    if unjudged == "skip":
-        return [movie_id for movie_id in ranked if movie_id in judgments]
-    return list(ranked)
 
 
-def _gain(grade: int, gain: str) -> float:
-    """Calculate the gain for a relevance grade."""
-    if gain == "linear":
-        return float(grade)
-
-    if gain == "exponential":
-        return float(2 ** grade - 1)
-
-    raise ValueError(f"gain must be one of {GAIN_TYPES}, got {gain!r}")
+def gain(grade: int) -> float:
+    """Calculate exponential gain: 2**grade - 1."""
+    return float(2**grade - 1)
 
 
 def dcg(gains: Sequence[float], k: int) -> float:
-    """Calculate discounted cumulative gain."""
+    """Calculate DCG for the first k results."""
     _check_k(k)
 
     total = 0.0
@@ -111,50 +94,98 @@ def dcg(gains: Sequence[float], k: int) -> float:
 
 
 def ndcg_at_k(
-    ranked: Sequence[str], judgments: Judgments, k: int, *, gain: str, unjudged: str
+    ranked: Sequence[str],
+    judgments: Judgments,
+    k: int,
 ) -> float | None:
-    """Graded NDCG@k (uses grades directly, no relevance threshold)."""
+    """Calculate NDCG@k. Return None when ideal DCG is zero."""
     _check_k(k)
     _check_judgments(judgments)
-    _gain(0, gain)  # validate the gain name even if nothing is retrieved
-    ranking = _apply_unjudged(ranked, judgments, unjudged)
-    ideal = sorted((_gain(grade, gain) for grade in judgments.values()), reverse=True)
+    _check_ranking(ranked)
+
+    ideal = sorted(
+        (gain(grade) for grade in judgments.values()),
+        reverse=True,
+    )
     ideal_dcg = dcg(ideal, k)
+
     if ideal_dcg == 0.0:
         return None
-    actual = [_gain(judgments.get(movie_id, 0), gain) for movie_id in ranking]
+
+    actual = [
+        gain(judgments.get(movie_id, 0))
+        for movie_id in ranked
+    ]
+
     return dcg(actual, k) / ideal_dcg
 
 
-def _relevant_ids(judgments: Judgments, relevance_threshold: int) -> set[str]:
-    return {movie_id for movie_id, grade in judgments.items() if grade >= relevance_threshold}
+def relevant_ids(
+    judgments: Judgments,
+    relevance_threshold: int = RELEVANCE_THRESHOLD,
+) -> set[str]:
+    """Get movie IDs with grades at or above the relevance threshold."""
+    _check_judgments(judgments)
+    _check_threshold(relevance_threshold)
+
+    relevant = set()
+
+    for movie_id, grade in judgments.items():
+        if grade >= relevance_threshold:
+            relevant.add(movie_id)
+
+    return relevant
 
 
 def precision_at_k(
-    ranked: Sequence[str], judgments: Judgments, k: int, *, relevance_threshold: int, unjudged: str
+    ranked: Sequence[str],
+    judgments: Judgments,
+    k: int,
+    *,
+    relevance_threshold: int = RELEVANCE_THRESHOLD,
 ) -> float:
+    """Calculate Precision@k."""
     _check_k(k)
-    _check_judgments(judgments)
-    _check_threshold(relevance_threshold)
-    relevant = _relevant_ids(judgments, relevance_threshold)
-    top = _apply_unjudged(ranked, judgments, unjudged)[:k]
-    return sum(movie_id in relevant for movie_id in top) / k
+    _check_ranking(ranked)
+
+    relevant = relevant_ids(judgments, relevance_threshold)
+    hits = 0
+
+    for movie_id in ranked[:k]:
+        if movie_id in relevant:
+            hits += 1
+
+    return hits / k
 
 
 def recall_at_k(
-    ranked: Sequence[str], judgments: Judgments, k: int, *, relevance_threshold: int, unjudged: str
+    ranked: Sequence[str],
+    judgments: Judgments,
+    k: int,
+    *,
+    relevance_threshold: int = RELEVANCE_THRESHOLD,
 ) -> float | None:
+    """Calculate Recall@k. Return None if there are no relevant movies."""
     _check_k(k)
-    _check_judgments(judgments)
-    _check_threshold(relevance_threshold)
-    relevant = _relevant_ids(judgments, relevance_threshold)
-    top = _apply_unjudged(ranked, judgments, unjudged)[:k]
+    _check_ranking(ranked)
+
+    relevant = relevant_ids(judgments, relevance_threshold)
+
     if not relevant:
         return None
-    return sum(movie_id in relevant for movie_id in top) / len(relevant)
+
+    hits = 0
+    for movie_id in ranked[:k]:
+        if movie_id in relevant:
+            hits += 1
+
+    return hits / len(relevant)
 
 
-def _f1(precision: float | None, recall: float | None) -> float | None:
+def _f1(
+    precision: float | None,
+    recall: float | None,
+) -> float | None:
     """Calculate the F1 score."""
     if recall is None:
         return None
@@ -169,74 +200,202 @@ def _f1(precision: float | None, recall: float | None) -> float | None:
 
 
 def f1_at_k(
-    ranked: Sequence[str], judgments: Judgments, k: int, *, relevance_threshold: int, unjudged: str
+    ranked: Sequence[str],
+    judgments: Judgments,
+    k: int,
+    *,
+    relevance_threshold: int = RELEVANCE_THRESHOLD,
 ) -> float | None:
-    options = {"relevance_threshold": relevance_threshold, "unjudged": unjudged}
-    return _f1(
-        precision_at_k(ranked, judgments, k, **options),
-        recall_at_k(ranked, judgments, k, **options),
+    """Calculate F1@k."""
+    precision = precision_at_k(
+        ranked,
+        judgments,
+        k,
+        relevance_threshold=relevance_threshold,
     )
+    recall = recall_at_k(
+        ranked,
+        judgments,
+        k,
+        relevance_threshold=relevance_threshold,
+    )
+
+    return _f1(precision, recall)
+
+
+@dataclass(frozen=True)
+class JudgedCoverage:
+    """Judged and returned result counts within the top k.
+
+    Both counts are kept because the team has not decided yet whether
+    coverage is reported as judged / k or judged / returned.
+    """
+
+    judged: int
+    returned: int
+    k: int
+
+
+def judged_at_k(
+    ranked: Sequence[str],
+    judgments: Judgments,
+    k: int,
+) -> JudgedCoverage:
+    """Count how many of the top k results have judgments."""
+    _check_k(k)
+    _check_ranking(ranked)
+
+    top = ranked[:k]
+    judged = 0
+
+    for movie_id in top:
+        if movie_id in judgments:
+            judged += 1
+
+    return JudgedCoverage(judged, len(top), k)
 
 
 @dataclass(frozen=True)
 class SetMetrics:
-    precision: float | None  # None when nothing (judged) was retrieved
-    recall: float | None  # None when the query has no relevant movies
+    precision: float | None
+    recall: float | None
     f1: float | None
 
 
 def set_metrics(
-    retrieved: Iterable[str], judgments: Judgments, *, relevance_threshold: int, unjudged: str
+    retrieved: Iterable[str],
+    judgments: Judgments,
+    *,
+    relevance_threshold: int = RELEVANCE_THRESHOLD,
 ) -> SetMetrics:
-    """Precision, recall and F1 for an unordered result set (Boolean retrieval)."""
-    _check_judgments(judgments)
-    _check_threshold(relevance_threshold)
-    retrieved_ids = set(_apply_unjudged(sorted(set(retrieved)), judgments, unjudged))
-    relevant = _relevant_ids(judgments, relevance_threshold)
+    """Calculate precision, recall and F1 for Boolean retrieval.
+
+    Unjudged retrieved movies count as non-relevant.
+    """
+    retrieved_ids = set(retrieved)
+    relevant = relevant_ids(judgments, relevance_threshold)
+
     hits = len(retrieved_ids & relevant)
-    precision = hits / len(retrieved_ids) if retrieved_ids else None
-    recall = hits / len(relevant) if relevant else None
-    return SetMetrics(precision, recall, _f1(precision, recall))
+
+    if retrieved_ids:
+        precision = hits / len(retrieved_ids)
+    else:
+        precision = None
+
+    if relevant:
+        recall = hits / len(relevant)
+    else:
+        recall = None
+
+    f1 = _f1(precision, recall)
+
+    return SetMetrics(precision, recall, f1)
 
 
 @dataclass(frozen=True)
-class MeanResult:
-    mean: float | None  # None if no query could be counted
-    queries_counted: int
-    queries_undefined: int
+class QueryEvaluation:
+    query_id: str
+    num_relevant: int
+    metrics: dict[str, float]
+    coverage: JudgedCoverage
+    few_relevant: bool
 
 
-def mean_over_queries(
-    values: Mapping[str, float | None],
+@dataclass(frozen=True)
+class RunEvaluation:
+    per_query: list[QueryEvaluation]
+    excluded: list[str]
+    means: dict[str, float]
+
+
+def evaluate_ranked_run(
+    run: Mapping[str, Sequence[str]],
+    qrels: Mapping[str, Judgments],
+    query_ids: Sequence[str],
     *,
-    undefined: str,
-) -> MeanResult:
-    """Calculate the average metric across queries."""
-    if undefined not in UNDEFINED_POLICIES:
-        raise ValueError(
-            f"undefined must be one of {UNDEFINED_POLICIES}, got {undefined!r}"
-        )
+    relevance_threshold: int = RELEVANCE_THRESHOLD,
+    ndcg_cutoffs: Sequence[int] = NDCG_CUTOFFS,
+    precision_cutoffs: Sequence[int] = PRECISION_CUTOFFS,
+    recall_cutoffs: Sequence[int] = RECALL_CUTOFFS,
+    f1_cutoffs: Sequence[int] = F1_CUTOFFS,
+    coverage_cutoff: int = COVERAGE_CUTOFF,
+) -> RunEvaluation:
+    """Evaluate one retrieval method across multiple queries.
 
-    total = 0.0
-    counted = 0
-    undefined_count = 0
+    Every query in query_ids must exist in run. Use an empty list when
+    a query has no results. Queries with no relevant movies are excluded.
+    """
+    if len(set(query_ids)) != len(query_ids):
+        raise ValueError("query_ids contains duplicates")
 
-    for value in values.values():
+    per_query = []
+    excluded = []
 
-        if value is None:
-            undefined_count += 1
+    for query_id in query_ids:
+        if query_id not in run:
+            raise KeyError(
+                f"run has no ranking for query {query_id!r}; use [] for no results"
+            )
 
-            if undefined == "zero":
-                counted += 1
+        ranked = run[query_id]
+        judgments = qrels.get(query_id, {})
+        relevant = relevant_ids(judgments, relevance_threshold)
+        num_relevant = len(relevant)
 
+        if num_relevant == 0:
+            excluded.append(query_id)
             continue
 
-        total += value
-        counted += 1
+        metrics = {}
 
-    if counted == 0:
-        mean = None
-    else:
-        mean = total / counted
+        for k in ndcg_cutoffs:
+            metrics[f"ndcg@{k}"] = ndcg_at_k(ranked, judgments, k)
 
-    return MeanResult(mean, counted, undefined_count)
+        for k in precision_cutoffs:
+            metrics[f"precision@{k}"] = precision_at_k(
+                ranked,
+                judgments,
+                k,
+                relevance_threshold=relevance_threshold,
+            )
+
+        for k in recall_cutoffs:
+            metrics[f"recall@{k}"] = recall_at_k(
+                ranked,
+                judgments,
+                k,
+                relevance_threshold=relevance_threshold,
+            )
+
+        for k in f1_cutoffs:
+            metrics[f"f1@{k}"] = f1_at_k(
+                ranked,
+                judgments,
+                k,
+                relevance_threshold=relevance_threshold,
+            )
+
+        coverage = judged_at_k(ranked, judgments, coverage_cutoff)
+
+        per_query.append(
+            QueryEvaluation(
+                query_id=query_id,
+                num_relevant=num_relevant,
+                metrics=metrics,
+                coverage=coverage,
+                few_relevant=num_relevant < FEW_RELEVANT,
+            )
+        )
+
+    means = {}
+
+    if per_query:
+        for name in per_query[0].metrics:
+            values = []
+
+            for result in per_query:
+                values.append(result.metrics[name])
+
+            means[name] = math.fsum(values) / len(values)
+
+    return RunEvaluation(per_query, excluded, means)

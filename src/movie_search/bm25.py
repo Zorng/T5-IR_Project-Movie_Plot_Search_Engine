@@ -15,6 +15,8 @@ from collections.abc import Mapping, Sequence
 
 from movie_search.ranking import rank_scores
 
+# Starting values, not agreed settings. They are tuned on the development
+# queries only, then frozen before the final run.
 DEFAULT_K1 = 1.2
 DEFAULT_B = 0.75
 

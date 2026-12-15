@@ -88,13 +88,13 @@ These examples assume the configured preprocessing preserves `space` and `travel
 
 ## Ranked retrieval and metrics (issue #6, in progress)
 
-The files `ranking.py`, `tfidf.py`, `bm25.py`, and `evaluation.py` contain the ranking and evaluation functions. They are tested using hand-calculated examples.
+The files `ranking.py`, `tfidf.py`, `bm25.py`, `evaluation.py`, and `pooling.py` contain the ranking, evaluation, and pooling functions. They are tested using hand-calculated examples.
 
-They are not connected to the shared preprocessing, index, or `search()` yet because those parts are still being developed.
+The scorers take tokens from the shared `preprocess()`. They are not connected to the index or `search()` yet, because the index task (#5) is still in progress.
 
 **Inputs**
 
-The scoring functions take query tokens and index statistics as input. They do not tokenize or preprocess the query themselves.
+The scoring functions take query tokens and index statistics as input. They do not tokenize the query themselves; use `preprocess(query)` first.
 
 - `postings`: `{term: {movie_id: term_frequency}}`
 - `document_lengths` (BM25): `{movie_id: token_count}` for every indexed movie, including empty documents.
@@ -123,7 +123,7 @@ For each query term, its score contribution is:
 
 `idf * tf * (k1 + 1) / (tf + k1 * (1 - b + b * document_length/average_length))`
 
-The default parameters are `k1 = 1.2` and `b = 0.75`. They can also be changed when calling the function.
+`k1 = 1.2` and `b = 0.75` are starting values, not agreed settings. They can be changed when calling the function. Following the [evaluation protocol](../../data/judgments/protocol.md), they are tuned on the development queries only, by NDCG@5, and frozen before any final run.
 
 **Ranking**
 
@@ -136,26 +136,26 @@ Both methods:
 
 **Evaluation metrics**
 
-The module provides:
-- NDCG@k
-- Precision, Recall, and F1@k
-- Precision, Recall, and F1 for Boolean retrieval
-- Macro-average scores across queries
+`evaluation.py` follows the rules confirmed for the evaluation design (#4):
 
-Some evaluation rules still need to be agreed on in issue #4:
-- Relevance threshold
-- Gain type for NDCG
-- How to handle unjudged movies
-- How to handle undefined metric values when calculating the average
+- Grades are 0–3. A movie is relevant at grade 2 or higher; grade 1 is marginal.
+- Unjudged movies are never skipped. When scoring, they count as not relevant and add no gain.
+- NDCG uses the gain `2^grade − 1` and the discount `log2(rank + 1)`. The ideal ranking uses all judged movies for the query, including ones the method did not retrieve.
+- Precision@k always divides by k.
+- A query with no relevant movies is left out of every metric, and its ID is listed.
 
-These rules are required inputs, with no default values. Metrics return `None` when they cannot be calculated for a query, rather than assuming an evaluation policy.
+`evaluate_ranked_run(run, qrels, query_ids)` scores one method over a list of queries. It returns per-query NDCG@5/@10, Precision@5/@10, Recall@10 and F1@10, the unweighted means, the excluded queries, judged coverage of the top 10 (as counts), and a flag for queries with fewer than 3 relevant movies. Recall is recall against the judged pool. `set_metrics` scores Boolean result sets separately.
+
+Still open: whether coverage is reported as a fraction or a count, how an empty Boolean result is scored, and how precision is estimated for Boolean sets larger than the pool sample.
+
+**Candidate pools**
+
+`pooling.py` builds the judging pool for one query: the top movies of each ranked method, the Boolean results (randomly sampled to a cap), manual additions, and random control movies. Depth, cap, number of controls, and seed are required inputs so each pool build can record them. Writing `pools.csv` waits until the protocol's file format is final.
 
 **Running the tests**
 
-The project has not agreed on a package setup or test runner yet. The tests use Python's standard library.
-
-Run them with:
+Install the package as described in [src/README.md](../README.md), then run from the project root:
 
 ```bash
-PYTHONPATH=src python3 -m unittest discover -s tests -v
+python -m pytest
 ```
