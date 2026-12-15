@@ -2,7 +2,23 @@
 
 Artifacts are generated outputs of index building that the application can load and reuse. They avoid rebuilding indexes or recomputing document weights for every query.
 
-## Proposed build layout
+## Build the index
+
+From the project root, with the package installed (see [src/README.md](../src/README.md)) and the processed corpus prepared (see [data/README.md](../data/README.md)):
+
+```sh
+python scripts/build_index.py
+```
+
+This reads `data/processed/movies.jsonl`, builds the index, saves it to `artifacts/<build_id>/`, and reloads it to check the saved files. The default build ID is `corpus-<first 12 characters of the corpus SHA-256>-pre<preprocessing version>-fmt<format version>`, so the same corpus and settings always give the same ID; running the command again reports `already built`. To try it without the full corpus:
+
+```sh
+python scripts/build_index.py --corpus data/fixtures/movies.jsonl --artifacts /tmp/artifacts
+```
+
+Load a build in Python with `movie_search.storage.load_index`.
+
+## Build layout
 
 ```text
 artifacts/
@@ -10,15 +26,17 @@ artifacts/
     ├── manifest.json
     ├── inverted_index.json
     ├── document_stats.json
-    └── tfidf_vectors.json
+    └── records.json
 ```
 
-- `inverted_index.json`: term-to-movie postings and the term frequencies needed for scoring.
-- `document_stats.json`: document lengths, document frequencies, document count, and average document length.
-- `tfidf_vectors.json`: document weights and norms, or a documented alternative sparse format.
-- `manifest.json`: artifact schema version, build ID/time, dataset fingerprint, preprocessing configuration, scoring conventions, file formats, and relevant code version.
+- `manifest.json`: format version, build ID, creation time (UTC), corpus fingerprint (SHA-256 of the corpus file), preprocessing configuration, document and term counts, and the data files.
+- `inverted_index.json`: `{term: {movie_id: term_frequency}}`, terms and movie IDs in ascending string order.
+- `document_stats.json`: document count, average document length, and `{movie_id: token_count}` for every indexed movie. Document frequency is the size of a term's postings entry.
+- `records.json`: `{movie_id: record}`, the readable movie records for display and RAG.
 
-These filenames are an initial agreement; no artifacts have been built yet. JSON is easy to inspect for the baseline. Keep a consistent ID type after serialization and verify that loaded artifacts reproduce the original search results.
+All files are UTF-8 JSON, and movie IDs stay strings. `load_index` rejects a build whose format version, preprocessing configuration or corpus fingerprint does not match the current code and data, or whose files disagree, so a stale build fails clearly instead of returning wrong results.
+
+TF-IDF document weights and norms (`tfidf_vectors.json`, or a documented alternative) are not part of this build yet; they belong to ranked retrieval.
 
 ## Lifecycle
 
@@ -27,6 +45,6 @@ These filenames are an initial agreement; no artifacts have been built yet. JSON
 3. Validate the build, then configure the backend to load it at startup.
 4. Rebuild when the dataset, preprocessing, or stored representation changes.
 
-Keep files from a build together; never mix statistics from one corpus version with postings from another. Stored scores or vectors may require rebuilding when their weighting configuration changes. BM25 parameters can usually be varied at query time when raw frequencies and lengths are available.
+Keep files from a build together; never mix statistics from one corpus version with postings from another. A build folder is written once and never overwritten. Stored scores or vectors may require rebuilding when their weighting configuration changes. BM25 parameters can usually be varied at query time when raw frequencies and lengths are available.
 
 Generated build files are ignored by Git. Keep the build recipe and small test fixtures in source control.
