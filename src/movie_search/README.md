@@ -52,6 +52,49 @@ Empty text, or text with no letters or digits, gives `[]`. Boolean operators are
 
 `PreprocessConfig` records these settings and a `version` (currently `1`); `DEFAULT_CONFIG` is used when no config is passed. Save the config with every index build, and increase `version` whenever a rule changes so indexes built with old rules are rejected rather than silently mismatched. Checks are in [`tests/test_preprocessing.py`](../../tests/test_preprocessing.py).
 
+## Index and Boolean search
+
+[`indexing.py`](indexing.py), [`boolean.py`](boolean.py) and [`storage.py`](storage.py) are implemented. [Notebook 03](../../notebook/03_retrieval.ipynb) demonstrates them on the fixture.
+
+```python
+from movie_search.boolean import boolean_search
+from movie_search.indexing import build_index
+from movie_search.storage import load_index, save_index
+
+index = build_index(records, corpus_id=corpus_id)       # records: MovieRecord dicts
+boolean_search("space AND NOT rescue", index, limit=10)  # sorted movie IDs
+save_index(index, "artifacts/<build_id>")
+index = load_index("artifacts/<build_id>", expected_corpus_id=corpus_id)
+```
+
+### Index
+
+`build_index(records, corpus_id, config)` preprocesses each record's document and returns a `SearchIndex`:
+
+| Field | Content |
+| --- | --- |
+| `postings` | `{term: {movie_id: term_frequency}}`; movie IDs in ascending string order |
+| `document_lengths` | `{movie_id: token_count}` for every indexed movie, including movies with no tokens (length 0) |
+| `records` | `{movie_id: MovieRecord}`, the readable records for display and RAG |
+| `config`, `corpus_id` | The preprocessing settings and the corpus fingerprint the index was built from |
+
+Helpers: `term_postings(term)` (sorted IDs, `[]` for an unknown term), `document_frequency(term)`, `document_ids` (every indexed ID, the universe for NOT) and `num_documents`. Repeated tokens raise term frequency and length; document frequency counts each movie once. Duplicate or non-string movie IDs raise `ValueError`. `postings` and `document_lengths` match the input format of the TF-IDF and BM25 functions.
+
+### Boolean search
+
+`boolean_search(query, index, limit=10)` returns up to `limit` matching movie IDs in ascending string order, without scores. AND, OR and NOT use the merge algorithm over sorted postings (`intersect`, `union`, `complement`); NOT complements against `index.document_ids`. Query terms are preprocessed with the index's own configuration.
+
+- Operators are uppercase `AND`, `OR`, `NOT`, with precedence `NOT` > `AND` > `OR`; parentheses override it.
+- Each term must preprocess to exactly one token: `Amélie` is valid, `Spider-Man` (two tokens) and `!!!` (none) are not.
+- An empty or whitespace-only query returns `[]`; a term no movie contains matches nothing.
+- Invalid syntax (implicit operators such as `space rescue`, lowercase `and`, missing terms, unbalanced or empty parentheses) raises `BooleanSyntaxError`, a `ValueError`. A limit that is not a positive integer raises `ValueError`.
+
+### Saved builds
+
+`save_index(index, build_dir)` writes `manifest.json`, `inverted_index.json`, `document_stats.json` and `records.json` into a new folder and refuses to overwrite an existing one. `load_index(build_dir, expected_corpus_id=None, config=DEFAULT_CONFIG)` raises `IncompatibleIndexError` when the build's format version, preprocessing configuration or corpus fingerprint does not match, or when its files disagree. See [artifacts/README.md](../../artifacts/README.md) for the layout and the build command.
+
+Checks are in [`tests/test_indexing.py`](../../tests/test_indexing.py), [`tests/test_boolean.py`](../../tests/test_boolean.py) and [`tests/test_storage.py`](../../tests/test_storage.py).
+
 ## Planned shared interface contract
 
 These signatures and examples are proposed interfaces, not implemented Python functions or HTTP endpoints. `MovieRecord` refers to the schema in [data/README.md](../../data/README.md). The implementation task will define concrete classes and artifact formats while preserving this behavior.
