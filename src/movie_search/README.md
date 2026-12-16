@@ -127,3 +127,80 @@ search("space AND travel", method="boolean", limit=5, index=index)
 ```
 
 These examples assume the configured preprocessing preserves `space` and `travel` and the corresponding documents are present. The backend can serialize these records for the frontend and RAG; evaluation joins their IDs to qrels and uses the ranked order without rounding scores. Define and verify scoring formulas, default parameters, and index compatibility in their implementation tasks.
+
+
+## Ranked retrieval and metrics (issue #6, in progress)
+
+The files `ranking.py`, `tfidf.py`, `bm25.py`, `evaluation.py`, and `runs.py` contain the ranking, evaluation, and run-file functions. They are tested using hand-calculated examples.
+
+The scorers take tokens from the shared `preprocess()` and read the shared index directly (`index.postings`, `index.document_lengths`, `index.num_documents`); `tests/test_ranked_index.py` checks this on the fixture. A common `search()` entry point is not built yet.
+
+**Inputs**
+
+The scoring functions take query tokens and index statistics as input. They do not tokenize the query themselves; use `preprocess(query)` first.
+
+- `postings`: `{term: {movie_id: term_frequency}}`
+- `document_lengths` (BM25): `{movie_id: token_count}` for every indexed movie, including empty documents.
+- `num_documents` and precomputed `document_norms` (TF-IDF).
+
+TF-IDF document norms are not stored in the index build. Compute them once after loading: `tfidf.document_norms(index.postings, index.num_documents)`.
+
+**TF-IDF with cosine similarity**
+
+Uses natural logarithms and the same weighting for documents and queries:
+
+- `idf = ln(N/df)`
+- `weight = (1 + ln(tf)) * idf`
+
+The final score is cosine similarity between the query and document vectors.
+
+Unknown query terms are ignored. Terms that appear in every document have an IDF of 0. If the query vector has no weight, no results are returned. Documents with zero-length vectors are also skipped.
+
+**BM25**
+
+Uses the following IDF formula:
+
+`idf = ln(1 + (N - df + 0.5)/(df + 0.5))`
+
+For each query term, its score contribution is:
+
+`idf * tf * (k1 + 1) / (tf + k1 * (1 - b + b * document_length/average_length))`
+
+`k1 = 1.2` and `b = 0.75` are starting values, not agreed settings. They can be changed when calling the function. Following the [evaluation protocol](../../data/judgments/protocol.md), they are tuned on the development queries only, by NDCG@5, and frozen before any final run.
+
+**Ranking**
+
+Both methods:
+- Return only results with positive scores.
+- Keep the original score precision.
+- Sort by score from highest to lowest.
+- Use `movie_id` in ascending order when scores are tied.
+- Apply the result limit after sorting.
+
+**Evaluation metrics**
+
+`evaluation.py` follows the rules confirmed for the evaluation design (#4):
+
+- Grades are 0–3. A movie is relevant at grade 2 or higher; grade 1 is marginal.
+- Unjudged movies are never skipped. When scoring, they count as not relevant and add no gain.
+- NDCG uses the gain `2^grade − 1` and the discount `log2(rank + 1)`. The ideal ranking uses all judged movies for the query, including ones the method did not retrieve.
+- Precision@k always divides by k.
+- A query with no relevant movies is left out of every metric, and its ID is listed.
+
+`evaluate_ranked_run(run, qrels, query_ids)` scores one method over a list of queries. It returns per-query NDCG@5/@10, Precision@5/@10, Recall@10 and F1@10, the unweighted means, the excluded queries, and a flag for queries with fewer than 3 relevant movies. Recall is recall against the judged pool. `evaluate_boolean_run` scores Boolean result sets separately with `set_metrics`: an empty result scores 0 for precision, recall and F1 and is listed, and for a set larger than the pool cap, precision is estimated from the judged sample (marked as an estimate).
+
+For the primary comparison, `compare_methods(a, b)` gives the paired bootstrap 95% interval of the mean per-query difference (10,000 resamples, seed 0) and win/tie/loss counts; `per_query_values(run, "ndcg@5")` extracts its input.
+
+Pooling, judged coverage (`judged@10`) and the development/final overlap check belong to the labeling workflow (#7), not to this module.
+
+**Run files**
+
+`runs.py` ranks many queries with TF-IDF and BM25 on a loaded index (`ranked_runs`) and reads and writes run files (`query_id,movie_id,rank,score`, with full-precision scores). The labeling workflow (#7) builds candidate pools from these files, and the evaluation reads them back. `scripts/make_runs.py` writes them for one query split (see [scripts/README.md](../../scripts/README.md)).
+
+**Running the tests**
+
+Install the package as described in [src/README.md](../README.md), then run from the project root:
+
+```bash
+python -m pytest
+```
