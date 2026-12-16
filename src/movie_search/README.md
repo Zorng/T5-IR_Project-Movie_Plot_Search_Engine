@@ -133,7 +133,7 @@ These examples assume the configured preprocessing preserves `space` and `travel
 
 The files `ranking.py`, `tfidf.py`, `bm25.py`, `evaluation.py`, and `runs.py` contain the ranking, evaluation, and run-file functions. They are tested using hand-calculated examples.
 
-The scorers take tokens from the shared `preprocess()` and read the shared index directly (`index.postings`, `index.document_lengths`, `index.num_documents`); `tests/test_ranked_index.py` checks this on the fixture. A common `search()` entry point is not built yet.
+The scorers take tokens from the shared `preprocess()` and read the shared index directly (`index.postings`, `index.document_lengths`, `index.num_documents`); `tests/test_ranked_index.py` checks this on the fixture. `search.py` implements the shared `search(query, method, limit, index)` contract above for `boolean`, `tfidf` and `bm25`: results copy the record's display fields, ranked results add the full-precision `score`, an unsupported method raises `UnsupportedMethodError` and invalid Boolean syntax raises `BooleanSyntaxError` (both `ValueError`s). BM25's `k1` and `b` can be passed as keyword arguments. TF-IDF document norms are computed once per loaded index and reused.
 
 **Inputs**
 
