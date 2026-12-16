@@ -12,7 +12,7 @@ Evaluation rules:
 - The ideal NDCG ranking uses all judged movies, not just retrieved ones.
 - Precision@k always divides by k.
 - Queries with no relevant movies are excluded from all metrics.
-- Judged coverage is reported with the evaluation results.
+- Judged coverage (judged@10) is reported by the labeling report (#7).
 
 Boolean retrieval uses set_metrics because its results have no ranking.
 evaluate_ranked_run evaluates one retrieval method across multiple queries.
@@ -21,6 +21,7 @@ evaluate_ranked_run evaluates one retrieval method across multiple queries.
 from __future__ import annotations
 
 import math
+import random
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
@@ -33,7 +34,6 @@ NDCG_CUTOFFS = (5, 10)
 PRECISION_CUTOFFS = (5, 10)
 RECALL_CUTOFFS = (10,)
 F1_CUTOFFS = (10,)
-COVERAGE_CUTOFF = 10
 FEW_RELEVANT = 3
 
 
@@ -224,42 +224,11 @@ def f1_at_k(
 
 
 @dataclass(frozen=True)
-class JudgedCoverage:
-    """Judged and returned result counts within the top k.
-
-    Both counts are kept because the team has not decided yet whether
-    coverage is reported as judged / k or judged / returned.
-    """
-
-    judged: int
-    returned: int
-    k: int
-
-
-def judged_at_k(
-    ranked: Sequence[str],
-    judgments: Judgments,
-    k: int,
-) -> JudgedCoverage:
-    """Count how many of the top k results have judgments."""
-    _check_k(k)
-    _check_ranking(ranked)
-
-    top = ranked[:k]
-    judged = 0
-
-    for movie_id in top:
-        if movie_id in judgments:
-            judged += 1
-
-    return JudgedCoverage(judged, len(top), k)
-
-
-@dataclass(frozen=True)
 class SetMetrics:
     precision: float | None
     recall: float | None
     f1: float | None
+    precision_estimated: bool = False  # True when precision comes from a judged sample
 
 
 def set_metrics(
@@ -267,20 +236,40 @@ def set_metrics(
     judgments: Judgments,
     *,
     relevance_threshold: int = RELEVANCE_THRESHOLD,
+    judged_sample: Iterable[str] | None = None,
 ) -> SetMetrics:
     """Calculate precision, recall and F1 for Boolean retrieval.
 
-    Unjudged retrieved movies count as non-relevant.
+    Unjudged retrieved movies count as non-relevant. An empty result set
+    scores 0 for precision, recall and F1 (recall is None only when the
+    query has no relevant movies).
+
+    When a Boolean set is larger than the pool cap, only a random sample of
+    it is judged. Pass that sample as judged_sample: precision is then the
+    share of relevant movies in the sample (marked as an estimate), while
+    recall still uses the whole result set.
     """
     retrieved_ids = set(retrieved)
     relevant = relevant_ids(judgments, relevance_threshold)
 
     hits = len(retrieved_ids & relevant)
+    precision_estimated = False
 
-    if retrieved_ids:
+    if judged_sample is not None:
+        sample = set(judged_sample)
+
+        if not sample:
+            raise ValueError("judged_sample cannot be empty")
+
+        if not sample <= retrieved_ids:
+            raise ValueError("judged_sample must be part of the retrieved set")
+
+        precision = len(sample & relevant) / len(sample)
+        precision_estimated = True
+    elif retrieved_ids:
         precision = hits / len(retrieved_ids)
     else:
-        precision = None
+        precision = 0.0
 
     if relevant:
         recall = hits / len(relevant)
@@ -289,7 +278,7 @@ def set_metrics(
 
     f1 = _f1(precision, recall)
 
-    return SetMetrics(precision, recall, f1)
+    return SetMetrics(precision, recall, f1, precision_estimated)
 
 
 @dataclass(frozen=True)
@@ -297,7 +286,6 @@ class QueryEvaluation:
     query_id: str
     num_relevant: int
     metrics: dict[str, float]
-    coverage: JudgedCoverage
     few_relevant: bool
 
 
@@ -318,7 +306,6 @@ def evaluate_ranked_run(
     precision_cutoffs: Sequence[int] = PRECISION_CUTOFFS,
     recall_cutoffs: Sequence[int] = RECALL_CUTOFFS,
     f1_cutoffs: Sequence[int] = F1_CUTOFFS,
-    coverage_cutoff: int = COVERAGE_CUTOFF,
 ) -> RunEvaluation:
     """Evaluate one retrieval method across multiple queries.
 
@@ -375,14 +362,11 @@ def evaluate_ranked_run(
                 relevance_threshold=relevance_threshold,
             )
 
-        coverage = judged_at_k(ranked, judgments, coverage_cutoff)
-
         per_query.append(
             QueryEvaluation(
                 query_id=query_id,
                 num_relevant=num_relevant,
                 metrics=metrics,
-                coverage=coverage,
                 few_relevant=num_relevant < FEW_RELEVANT,
             )
         )
@@ -399,3 +383,149 @@ def evaluate_ranked_run(
             means[name] = math.fsum(values) / len(values)
 
     return RunEvaluation(per_query, excluded, means)
+
+
+@dataclass(frozen=True)
+class BooleanQueryEvaluation:
+    query_id: str
+    num_relevant: int
+    result_size: int
+    metrics: SetMetrics
+
+
+@dataclass(frozen=True)
+class BooleanRunEvaluation:
+    per_query: list[BooleanQueryEvaluation]
+    excluded: list[str]  # queries with no relevant movies
+    empty_results: list[str]  # evaluated queries whose Boolean result was empty
+    means: dict[str, float]  # "precision", "recall", "f1"; {} if nothing evaluated
+
+
+def evaluate_boolean_run(
+    run: Mapping[str, Iterable[str]],
+    qrels: Mapping[str, Judgments],
+    query_ids: Sequence[str],
+    *,
+    judged_samples: Mapping[str, Iterable[str]] | None = None,
+    relevance_threshold: int = RELEVANCE_THRESHOLD,
+) -> BooleanRunEvaluation:
+    """Evaluate Boolean result sets across multiple queries.
+
+    Uses the same query exclusion rule as evaluate_ranked_run. judged_samples
+    gives the judged sample for queries whose Boolean set was too large to
+    judge in full; their precision is an estimate.
+    """
+    if len(set(query_ids)) != len(query_ids):
+        raise ValueError("query_ids contains duplicates")
+
+    samples = judged_samples or {}
+    per_query = []
+    excluded = []
+    empty_results = []
+
+    for query_id in query_ids:
+        if query_id not in run:
+            raise KeyError(
+                f"run has no result set for query {query_id!r}; use [] for no results"
+            )
+
+        retrieved = set(run[query_id])
+        judgments = qrels.get(query_id, {})
+        num_relevant = len(relevant_ids(judgments, relevance_threshold))
+
+        if num_relevant == 0:
+            excluded.append(query_id)
+            continue
+
+        if not retrieved:
+            empty_results.append(query_id)
+
+        metrics = set_metrics(
+            retrieved,
+            judgments,
+            relevance_threshold=relevance_threshold,
+            judged_sample=samples.get(query_id),
+        )
+
+        per_query.append(
+            BooleanQueryEvaluation(query_id, num_relevant, len(retrieved), metrics)
+        )
+
+    means = {}
+
+    if per_query:
+        for name in ("precision", "recall", "f1"):
+            values = [getattr(result.metrics, name) for result in per_query]
+            means[name] = math.fsum(values) / len(values)
+
+    return BooleanRunEvaluation(per_query, excluded, empty_results, means)
+
+
+def per_query_values(result: RunEvaluation, metric: str) -> dict[str, float]:
+    """{query_id: value} for one metric, e.g. per_query_values(run, "ndcg@5")."""
+    return {query.query_id: query.metrics[metric] for query in result.per_query}
+
+
+@dataclass(frozen=True)
+class PairedComparison:
+    num_queries: int
+    mean_difference: float  # mean over queries of (method_a - method_b)
+    ci_low: float
+    ci_high: float
+    wins: int  # queries where method_a scores higher
+    ties: int
+    losses: int
+
+
+def compare_methods(
+    method_a: Mapping[str, float],
+    method_b: Mapping[str, float],
+    *,
+    resamples: int = 10_000,
+    seed: int = 0,
+    confidence: float = 0.95,
+) -> PairedComparison:
+    """Paired bootstrap confidence interval and win/tie/loss counts.
+
+    Both methods must be scored on exactly the same queries. The per-query
+    differences are resampled with replacement ``resamples`` times; the
+    interval is the percentile interval of the resampled means. If it
+    contains 0, the protocol does not call either method better.
+    """
+    if set(method_a) != set(method_b):
+        raise ValueError("both methods must be scored on the same queries")
+
+    if not method_a:
+        raise ValueError("no queries to compare")
+
+    if not 0 < confidence < 1:
+        raise ValueError(f"confidence must be between 0 and 1, got {confidence!r}")
+
+    if isinstance(resamples, bool) or not isinstance(resamples, int) or resamples < 1:
+        raise ValueError(f"resamples must be a positive integer, got {resamples!r}")
+
+    query_ids = sorted(method_a)
+    differences = [method_a[q] - method_b[q] for q in query_ids]
+    n = len(differences)
+
+    rng = random.Random(seed)
+    means = []
+
+    for _ in range(resamples):
+        sample = [differences[rng.randrange(n)] for _ in range(n)]
+        means.append(math.fsum(sample) / n)
+
+    means.sort()
+    tail = (1 - confidence) / 2
+    low_index = int(math.floor(tail * resamples))
+    high_index = int(math.ceil((1 - tail) * resamples)) - 1
+
+    return PairedComparison(
+        num_queries=n,
+        mean_difference=math.fsum(differences) / n,
+        ci_low=means[low_index],
+        ci_high=means[high_index],
+        wins=sum(d > 0 for d in differences),
+        ties=sum(d == 0 for d in differences),
+        losses=sum(d < 0 for d in differences),
+    )

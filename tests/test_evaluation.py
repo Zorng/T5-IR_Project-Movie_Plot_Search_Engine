@@ -112,27 +112,6 @@ class PrecisionRecallF1Test(unittest.TestCase):
         self.assertEqual(ev.f1_at_k(["2", "4"], JUDGMENTS, 5), 0.0)
 
 
-class JudgedCoverageTest(unittest.TestCase):
-
-    def test_counts_judged_movies_in_top_k(self):
-        # Four of the five returned movies have judgments.
-        self.assertEqual(
-            ev.judged_at_k(RANKED, JUDGMENTS, 10),
-            ev.JudgedCoverage(4, 5, 10),
-        )
-
-        self.assertEqual(
-            ev.judged_at_k(RANKED, JUDGMENTS, 2),
-            ev.JudgedCoverage(1, 2, 2),
-        )
-
-    def test_empty_ranking(self):
-        self.assertEqual(
-            ev.judged_at_k([], JUDGMENTS, 10),
-            ev.JudgedCoverage(0, 0, 10),
-        )
-
-
 class SetMetricsTest(unittest.TestCase):
 
     def test_boolean_set_with_unjudged_as_nonrelevant(self):
@@ -152,9 +131,10 @@ class SetMetricsTest(unittest.TestCase):
     def test_empty_result_set(self):
         result = ev.set_metrics([], JUDGMENTS)
 
+        # Protocol: an empty Boolean result scores 0 for all three.
         self.assertEqual(
             (result.precision, result.recall, result.f1),
-            (None, 0.0, 0.0),
+            (0.0, 0.0, 0.0),
         )
 
     def test_query_without_relevant_movies(self):
@@ -164,6 +144,80 @@ class SetMetricsTest(unittest.TestCase):
             (result.precision, result.recall, result.f1),
             (0.0, None, None),
         )
+
+
+class BooleanSampleTest(unittest.TestCase):
+
+    def test_precision_from_judged_sample(self):
+        # The set has 5 movies but only "1" and "2" were judged (pool cap).
+        # Precision = 1 relevant / 2 sampled = 0.5 (an estimate).
+        # Recall uses the whole set: "1" and "3" found -> 2/2.
+        result = ev.set_metrics(
+            {"1", "2", "3", "4", "5"}, JUDGMENTS, judged_sample={"1", "2"}
+        )
+
+        self.assertEqual((result.precision, result.recall), (0.5, 1.0))
+        self.assertAlmostEqual(result.f1, 2 / 3, places=12)
+        self.assertTrue(result.precision_estimated)
+
+    def test_invalid_samples_are_rejected(self):
+        with self.assertRaises(ValueError):
+            ev.set_metrics({"1", "2"}, JUDGMENTS, judged_sample={"9"})
+
+        with self.assertRaises(ValueError):
+            ev.set_metrics({"1", "2"}, JUDGMENTS, judged_sample=set())
+
+
+class EvaluateBooleanRunTest(unittest.TestCase):
+    """qA: one hit, qB: no relevant movies (excluded), qC: empty result."""
+
+    QRELS = {
+        "qA": JUDGMENTS,
+        "qB": {"7": 1},
+        "qC": {"9": 2},
+    }
+
+    RUN = {
+        "qA": {"1", "2", "5"},
+        "qB": {"7"},
+        "qC": set(),
+    }
+
+    def setUp(self):
+        self.result = ev.evaluate_boolean_run(
+            self.RUN, self.QRELS, ["qA", "qB", "qC"]
+        )
+
+    def test_exclusions_and_empty_results(self):
+        self.assertEqual(self.result.excluded, ["qB"])
+        self.assertEqual(self.result.empty_results, ["qC"])
+        self.assertEqual(
+            [(q.query_id, q.result_size) for q in self.result.per_query],
+            [("qA", 3), ("qC", 0)],
+        )
+
+    def test_means(self):
+        # qA: P = 1/3, R = 1/2, F1 = 0.4; qC: 0, 0, 0
+        means = self.result.means
+
+        self.assertAlmostEqual(means["precision"], 1 / 6, places=12)
+        self.assertEqual(means["recall"], 0.25)
+        self.assertAlmostEqual(means["f1"], 0.2, places=12)
+
+    def test_judged_samples_are_used(self):
+        result = ev.evaluate_boolean_run(
+            {"qA": {"1", "2", "3", "4", "5"}},
+            self.QRELS,
+            ["qA"],
+            judged_samples={"qA": {"1", "2"}},
+        )
+
+        self.assertTrue(result.per_query[0].metrics.precision_estimated)
+        self.assertEqual(result.means["precision"], 0.5)
+
+    def test_missing_query_is_an_error(self):
+        with self.assertRaises(KeyError):
+            ev.evaluate_boolean_run({}, self.QRELS, ["qA"])
 
 
 class EvaluateRankedRunTest(unittest.TestCase):
@@ -231,11 +285,8 @@ class EvaluateRankedRunTest(unittest.TestCase):
         self.assertEqual(means["recall@10"], 0.5)
         self.assertAlmostEqual(means["f1@10"], 1 / 6, places=12)
 
-    def test_coverage_and_few_relevant_flags(self):
+    def test_few_relevant_flags(self):
         qa, qc = self.result.per_query
-
-        self.assertEqual(qa.coverage, ev.JudgedCoverage(4, 5, 10))
-        self.assertEqual(qc.coverage, ev.JudgedCoverage(0, 0, 10))
 
         self.assertEqual((qa.num_relevant, qc.num_relevant), (2, 1))
         self.assertTrue(qa.few_relevant and qc.few_relevant)
@@ -261,6 +312,51 @@ class EvaluateRankedRunTest(unittest.TestCase):
             ev.evaluate_ranked_run(
                 self.RUN, self.QRELS, ["qA", "qA"]
             )
+
+
+class CompareMethodsTest(unittest.TestCase):
+
+    def test_wins_ties_losses_and_interval(self):
+        # Differences: q1 +0.1, q2 0, q3 -0.1 -> mean 0, one of each.
+        a = {"q1": 0.5, "q2": 0.7, "q3": 0.2}
+        b = {"q1": 0.4, "q2": 0.7, "q3": 0.3}
+        result = ev.compare_methods(a, b, resamples=2000)
+
+        self.assertEqual((result.wins, result.ties, result.losses), (1, 1, 1))
+        self.assertAlmostEqual(result.mean_difference, 0.0, places=12)
+        self.assertLessEqual(result.ci_low, 0.0)
+        self.assertGreaterEqual(result.ci_high, 0.0)
+        self.assertGreaterEqual(result.ci_low, -0.1 - 1e-12)  # a mean cannot leave [-0.1, 0.1]
+        self.assertLessEqual(result.ci_high, 0.1 + 1e-12)
+
+    def test_same_seed_gives_the_same_interval(self):
+        a = {f"q{n}": n / 10 for n in range(10)}
+        b = {f"q{n}": 0.45 for n in range(10)}
+
+        self.assertEqual(ev.compare_methods(a, b), ev.compare_methods(a, b))
+
+    def test_constant_difference_gives_a_point_interval(self):
+        a = {"q1": 0.7, "q2": 0.7}
+        b = {"q1": 0.5, "q2": 0.5}
+        result = ev.compare_methods(a, b, resamples=100)
+
+        self.assertAlmostEqual(result.ci_low, 0.2, places=12)
+        self.assertAlmostEqual(result.ci_high, 0.2, places=12)
+        self.assertEqual(result.wins, 2)
+
+    def test_methods_must_use_the_same_queries(self):
+        with self.assertRaises(ValueError):
+            ev.compare_methods({"q1": 0.5}, {"q2": 0.5})
+
+        with self.assertRaises(ValueError):
+            ev.compare_methods({}, {})
+
+    def test_per_query_values_from_a_run(self):
+        run = ev.evaluate_ranked_run({"qA": RANKED}, {"qA": JUDGMENTS}, ["qA"])
+
+        self.assertAlmostEqual(
+            ev.per_query_values(run, "ndcg@5")["qA"], 0.5636640861, places=9
+        )
 
 
 class ValidationTest(unittest.TestCase):

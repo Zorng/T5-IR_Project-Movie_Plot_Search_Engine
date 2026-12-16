@@ -131,9 +131,9 @@ These examples assume the configured preprocessing preserves `space` and `travel
 
 ## Ranked retrieval and metrics (issue #6, in progress)
 
-The files `ranking.py`, `tfidf.py`, `bm25.py`, `evaluation.py`, and `pooling.py` contain the ranking, evaluation, and pooling functions. They are tested using hand-calculated examples.
+The files `ranking.py`, `tfidf.py`, `bm25.py`, `evaluation.py`, and `runs.py` contain the ranking, evaluation, and run-file functions. They are tested using hand-calculated examples.
 
-The scorers take tokens from the shared `preprocess()`. They are not connected to the index or `search()` yet, because the index task (#5) is still in progress.
+The scorers take tokens from the shared `preprocess()` and read the shared index directly (`index.postings`, `index.document_lengths`, `index.num_documents`); `tests/test_ranked_index.py` checks this on the fixture. A common `search()` entry point is not built yet.
 
 **Inputs**
 
@@ -143,7 +143,7 @@ The scoring functions take query tokens and index statistics as input. They do n
 - `document_lengths` (BM25): `{movie_id: token_count}` for every indexed movie, including empty documents.
 - `num_documents` and precomputed `document_norms` (TF-IDF).
 
-This input format is a proposal and still needs to be checked with the index task. If the final index uses a different format, an adapter can convert it.
+TF-IDF document norms are not stored in the index build. Compute them once after loading: `tfidf.document_norms(index.postings, index.num_documents)`.
 
 **TF-IDF with cosine similarity**
 
@@ -187,13 +187,15 @@ Both methods:
 - Precision@k always divides by k.
 - A query with no relevant movies is left out of every metric, and its ID is listed.
 
-`evaluate_ranked_run(run, qrels, query_ids)` scores one method over a list of queries. It returns per-query NDCG@5/@10, Precision@5/@10, Recall@10 and F1@10, the unweighted means, the excluded queries, judged coverage of the top 10 (as counts), and a flag for queries with fewer than 3 relevant movies. Recall is recall against the judged pool. `set_metrics` scores Boolean result sets separately.
+`evaluate_ranked_run(run, qrels, query_ids)` scores one method over a list of queries. It returns per-query NDCG@5/@10, Precision@5/@10, Recall@10 and F1@10, the unweighted means, the excluded queries, and a flag for queries with fewer than 3 relevant movies. Recall is recall against the judged pool. `evaluate_boolean_run` scores Boolean result sets separately with `set_metrics`: an empty result scores 0 for precision, recall and F1 and is listed, and for a set larger than the pool cap, precision is estimated from the judged sample (marked as an estimate).
 
-Still open: whether coverage is reported as a fraction or a count, how an empty Boolean result is scored, and how precision is estimated for Boolean sets larger than the pool sample.
+For the primary comparison, `compare_methods(a, b)` gives the paired bootstrap 95% interval of the mean per-query difference (10,000 resamples, seed 0) and win/tie/loss counts; `per_query_values(run, "ndcg@5")` extracts its input.
 
-**Candidate pools**
+Pooling, judged coverage (`judged@10`) and the development/final overlap check belong to the labeling workflow (#7), not to this module.
 
-`pooling.py` builds the judging pool for one query: the top movies of each ranked method, the Boolean results (randomly sampled to a cap), manual additions, and random control movies. Depth, cap, number of controls, and seed are required inputs so each pool build can record them. Writing `pools.csv` waits until the protocol's file format is final.
+**Run files**
+
+`runs.py` ranks many queries with TF-IDF and BM25 on a loaded index (`ranked_runs`) and reads and writes run files (`query_id,movie_id,rank,score`, with full-precision scores). The labeling workflow (#7) builds candidate pools from these files, and the evaluation reads them back. `scripts/make_runs.py` writes them for one query split (see [scripts/README.md](../../scripts/README.md)).
 
 **Running the tests**
 
