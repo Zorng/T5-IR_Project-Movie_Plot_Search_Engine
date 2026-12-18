@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from typing import NoReturn, TypedDict
+from typing import NoReturn, NotRequired, TypedDict
 
 
 MOVIE_FILENAME = "tmdb_5000_movies.csv"
@@ -31,6 +31,7 @@ class MovieRecord(TypedDict):
     production_companies: list[str]
     producers: list[str]
     top_cast: list[str]
+    character_names: NotRequired[list[str]]  # Required on newly prepared records; older records may omit it.
     budget: int | None
     release_date: str | None
     runtime_minutes: float | None
@@ -78,6 +79,7 @@ class CorpusPreparation:
     movies_without_credits: list[str]
     credits_without_movies: list[str]
     movies_without_usable_credits: list[str]
+    character_counts: Counter[str]
 
 
 def sha256_file(path: Path) -> str:
@@ -200,14 +202,45 @@ def _cast_order(item: dict) -> tuple[bool, int | float]:
     return True, 0
 
 
-def _convert_credits(row: CsvRow, audit: CsvAudit) -> tuple[list[str], list[str]] | None:
+def _character_names(cast: list[dict], row: CsvRow, audit: CsvAudit, counts: Counter[str]) -> list[str]:
+    names = []
+    seen = set()
+    for item in cast:
+        counts["cast_entries"] += 1
+        value = item.get("character")
+        if value is None:
+            code = "missing_character"
+        elif not isinstance(value, str):
+            code = "invalid_character"
+        elif not value.strip():
+            code = "blank_character"
+        else:
+            name = value.strip()
+            counts["usable_entries"] += 1
+            if name in seen:
+                counts["duplicate_names"] += 1
+            else:
+                names.append(name)
+                seen.add(name)
+            continue
+        counts[code] += 1
+        audit.note(row, "cast.character", code)
+    counts["movies_with_names"] += bool(names)
+    return names
+
+
+def _convert_credits(
+    row: CsvRow, audit: CsvAudit, character_counts: Counter[str],
+) -> tuple[list[str], list[str], list[str]] | None:
     cast = _metadata(row, audit, "cast")
     crew = _metadata(row, audit, "crew")
     if cast is None or crew is None:
         return None
     producers = [item["name"].strip() for item in crew if item["job"] == "Producer"]
-    top_cast = [item["name"].strip() for item in sorted(cast, key=_cast_order)[:5]]
-    return producers, top_cast
+    ordered_cast = sorted(cast, key=_cast_order)
+    top_cast = [item["name"].strip() for item in ordered_cast[:5]]
+    character_names = _character_names(ordered_cast, row, audit, character_counts)
+    return producers, top_cast, character_names
 
 
 def _budget(value: str) -> int | None:
@@ -236,7 +269,7 @@ def _runtime(value: str) -> float | None:
 
 
 def _convert_movie(
-    movie_id: str, row: CsvRow, audit: CsvAudit, credits: tuple[list[str], list[str]],
+    movie_id: str, row: CsvRow, audit: CsvAudit, credits: tuple[list[str], list[str], list[str]],
 ) -> MovieRecord | None:
     genres = _metadata(row, audit, "genres")
     keywords = _metadata(row, audit, "keywords")
@@ -256,7 +289,7 @@ def _convert_movie(
     for column, value in (("budget", budget), ("release_date", release_date), ("runtime", runtime)):
         if value is None:
             audit.note(row, column, "unknown_or_invalid_value")
-    producers, top_cast = credits
+    producers, top_cast, character_names = credits
     return MovieRecord(
         movie_id=movie_id,
         title=title,
@@ -266,6 +299,7 @@ def _convert_movie(
         production_companies=[item["name"].strip() for item in companies],
         producers=producers,
         top_cast=top_cast,
+        character_names=character_names,
         budget=budget,
         release_date=release_date,
         runtime_minutes=runtime,
@@ -289,8 +323,9 @@ def prepare_corpus(raw_directory: Path) -> CorpusPreparation:
     credit_ids = {row.movie_id for row in credit_rows if row.movie_id is not None}
 
     usable_credits = {}
+    character_counts: Counter[str] = Counter()
     for movie_id, row in unique_credits.items():
-        parsed = _convert_credits(row, credits)
+        parsed = _convert_credits(row, credits, character_counts)
         if parsed is None:
             credits.excluded_rows[row.number] = "malformed_metadata"
         elif movie_id not in movie_ids:
@@ -302,7 +337,7 @@ def prepare_corpus(raw_directory: Path) -> CorpusPreparation:
     records = []
     retained_labels = {}
     for movie_id, row in sorted(unique_movies.items()):
-        record = _convert_movie(movie_id, row, movies, usable_credits.get(movie_id, ([], [])))
+        record = _convert_movie(movie_id, row, movies, usable_credits.get(movie_id, ([], [], [])))
         if record is not None:
             records.append(record)
             retained_labels[movie_id] = row.values["original_language"].strip() or "missing"
@@ -315,6 +350,7 @@ def prepare_corpus(raw_directory: Path) -> CorpusPreparation:
         movies_without_credits=sorted(movie_ids - credit_ids),
         credits_without_movies=sorted(credit_ids - movie_ids),
         movies_without_usable_credits=sorted(retained_labels.keys() - usable_credits.keys()),
+        character_counts=character_counts,
     )
 
 

@@ -161,8 +161,10 @@ def test_records_are_not_modified(fixture_records):
 def test_fixture_index(fixture_records):
     index = build_index(fixture_records, corpus_id="fixture")
     assert index.num_documents == 15
-    assert len(index.postings) == 153
+    assert len(index.postings) == 160
     assert index.postings["space"] == {"1": 2, "14": 1, "3": 4, "4": 1}
     assert index.term_postings("cat") == ["10", "8"]
     assert index.term_postings("catalog") == ["11"]
     assert index.document_lengths["3"] == 17
+    assert index.postings["voss"] == {"1": 1, "2": 1}
+    assert index.term_postings("vossler") == ["4"]

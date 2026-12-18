@@ -17,13 +17,15 @@ LIST_FIELDS = ("genres", "keywords", "top_cast", "production_companies")
 def build_document(record: MovieRecord) -> str:
     """Return the searchable text of one movie record.
 
-    Joins the title, overview, genre names, keyword names, top-cast names and
-    production-company names, in that order, one value per line. Empty or
-    whitespace-only values are skipped. The record itself is not modified.
+    Joins the title, overview, genre names, keyword names, top-cast names,
+    production-company names and character names in that order, one value per
+    line. Empty or whitespace-only values are skipped. The record itself is
+    not modified.
     """
     values = [record[field] for field in TEXT_FIELDS]
     for field in LIST_FIELDS:
         values.extend(record[field])
+    values.extend(record.get("character_names", []))
     return "\n".join(value for value in values if value.strip())
 
 
@@ -36,7 +38,7 @@ class PreprocessConfig:
     deliberately not implemented (see the rationale in the README).
     """
 
-    version: int = 1
+    version: int = 2
     casefold: bool = True
     strip_accents: bool = True
     keep_numbers: bool = True

@@ -14,7 +14,7 @@ from pathlib import Path
 from movie_search.corpus import sha256_file
 from movie_search.indexing import build_index
 from movie_search.preprocessing import DEFAULT_CONFIG
-from movie_search.storage import FORMAT_VERSION, load_index, save_index
+from movie_search.storage import FORMAT_VERSION, IncompatibleIndexError, load_index, save_index
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
@@ -50,12 +50,20 @@ def main() -> int:
 
     corpus_id = sha256_file(args.corpus)
     build_dir = args.artifacts / (args.build_id or default_build_id(corpus_id))
+    with args.corpus.open(encoding="utf-8") as lines:
+        records = [json.loads(line) for line in lines if line.strip()]
+    if any("character_names" not in record for record in records):
+        print("error: corpus lacks character_names; regenerate it with the data exploration notebook", file=sys.stderr)
+        return 1
     if build_dir.exists():
+        try:
+            load_index(build_dir, expected_corpus_id=corpus_id)
+        except (IncompatibleIndexError, FileNotFoundError) as error:
+            print(f"error: {error}; use a new build ID", file=sys.stderr)
+            return 1
         print(f"already built: {build_dir}")
         return 0
 
-    with args.corpus.open(encoding="utf-8") as lines:
-        records = [json.loads(line) for line in lines if line.strip()]
     index = build_index(records, corpus_id=corpus_id)
     save_index(index, build_dir)
     load_index(build_dir, expected_corpus_id=corpus_id)

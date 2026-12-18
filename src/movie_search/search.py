@@ -38,6 +38,7 @@ DISPLAY_FIELDS = (
     "production_companies",
     "producers",
     "top_cast",
+    "character_names",
     "budget",
 )
 
@@ -68,7 +69,7 @@ def _result(index: SearchIndex, movie_id: str) -> SearchResult:
     result = {}
 
     for field in DISPLAY_FIELDS:
-        value = record[field]
+        value = record.get("character_names", []) if field == "character_names" else record[field]
         result[field] = list(value) if isinstance(value, list) else value
 
     return result
