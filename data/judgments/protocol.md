@@ -65,6 +65,30 @@ Need `q03` (a detective investigating a disappearance):
 
 A movie whose overview never mentions space but carries the keyword "space" is capped at 1 for `q01`, however good the keyword match looks.
 
+### Character-name evaluation (proposed extension)
+
+Issue [#13](https://github.com/Zorng/T5-IR_Project-Movie_Plot_Search_Engine/issues/13) adds `character_names` to the movie records and searchable text. Review this extension with the evaluation and labeling owners ([#4](https://github.com/Zorng/T5-IR_Project-Movie_Plot_Search_Engine/issues/4) and [#7](https://github.com/Zorng/T5-IR_Project-Movie_Plot_Search_Engine/issues/7)) before adding character queries to the judged collection. The existing plot queries and their rubric stay as defined above.
+
+Candidate development information needs, pending agreement:
+
+| Query | Information need |
+| --- | --- |
+| `John McClane` | Find movies featuring the character John McClane. The supplied credits contain this exact label in five movies. |
+| `Ellen Ripley` | Find movies featuring Ellen Ripley, including the credited variant Lieutenant Ellen Ripley. The supplied credits contain these labels in two movies. |
+
+These are feasibility examples from the prepared records. Assign new query IDs after approval. Character lookup can have fewer than five relevant movies; agree on a minimum feasibility threshold for these narrow needs and flag small relevant sets in the results. Keep the 24 plot queries and their IDs intact during ongoing labeling.
+
+For an agreed character-name query, let judges inspect `character_names` alongside title and overview as direct source evidence of the requested character. The labeling workflow in #7 needs to expose the names in its judge sheets (`SHEET_FIELDS` and sheet generation in the judgments module) and include the field in `find_movies` for manual feasibility checks. Use the following proposed identity-oriented rubric with the existing 0–3 scale and relevant threshold of 2:
+
+- **3:** The credited label or explicit text confirms the requested character, including a clearly identifiable alias or composite label.
+- **2:** The credited name is a variant and the readable record provides sufficient context to identify the requested character.
+- **1:** The record provides an ambiguous partial name or shared tokens with insufficient context to confirm the identity.
+- **0:** The available record provides no evidence of the requested character or identifies a different character.
+
+Review whole readable character labels and any explicit supporting text. A shared surname, separate matching words, retrieval score, actor name, or outside knowledge alone cannot establish the identity. Missing or ambiguous credits limit the evidence; record uncertainty under the existing judging procedure. The overview-based rubric continues to apply to plot and theme queries.
+
+The new document-building rule changes retrieval rankings and the corpus fingerprint. After agreeing on the extension, rebuild the index, regenerate development runs and review candidate pools with the labeling owner. Preserve existing raw annotations and their original query and corpus provenance. Review coverage of newly pooled results, repeat calibration for the new character rubric and record any changes before freezing final configurations. Keep all unjudged pairs absent from `qrels.csv` until judges resolve them.
+
 ## 3. Judged scope and candidate selection
 
 Judging every movie for every query is not feasible (about 4,800 movies × 24 queries), so judgments cover a **pool of candidates** per query.

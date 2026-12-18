@@ -24,7 +24,7 @@ The corpus uses the [TMDB 5000 Movie Dataset, version 2](https://www.kaggle.com/
 2. From the project root, use a Python 3.11 or newer environment. Python 3.13.16 was used to verify the notebook. Install the notebook dependencies and start JupyterLab.
 
    ```sh
-   python -m pip install jupyterlab==4.6.6 langdetect==1.0.9
+   python -m pip install -e ".[dev,notebook]"
    python -m jupyterlab
    ```
 
@@ -36,7 +36,16 @@ For a headless run from the project root, the following command refreshes the no
 python -m nbconvert --to notebook --execute --inplace notebook/01_data_exploration.ipynb --ExecutePreprocessor.timeout=180
 ```
 
-The output for these inputs has SHA-256 `27ec7ed388cc68544413277a5ef28618f40f7ece0daf1936fdb93449e4714797`. Records are ordered lexicographically by `movie_id`. Keep raw and generated corpus files outside version control. Save generated search indexes in `artifacts/`.
+The output with character names has SHA-256 `539af9deb95e0b1320a6d854302b516e6052fb20b15f629447b0567debd96657`. Records are ordered lexicographically by `movie_id`. Keep raw and generated corpus files outside version control. Save generated search indexes in `artifacts/`.
+
+After preparing the new records, rebuild and verify the index from the project root.
+
+```sh
+python scripts/build_index.py
+python -m pytest
+```
+
+The character field changes searchable text, so the default preprocessing version is 2. Use the new build ID printed by the script. Previous artifacts fail the current compatibility checks, and a corpus from before Issue #13 requires regeneration. The existing movie IDs and earlier record fields are preserved. Keep any previous evaluation runs and pools associated with their original corpus/build fingerprints. Coordinate new runs and candidate pools with Issues [#4](https://github.com/Zorng/T5-IR_Project-Movie_Plot_Search_Engine/issues/4) and [#7](https://github.com/Zorng/T5-IR_Project-Movie_Plot_Search_Engine/issues/7); see the [character-query handoff](judgments/protocol.md#character-name-evaluation-proposed-extension).
 
 ### Results for this snapshot
 
@@ -47,6 +56,8 @@ The output for these inputs has SHA-256 `27ec7ed388cc68544413277a5ef28618f40f7ec
 | IDs and duplicate records | No missing or invalid IDs, repeated IDs, exact duplicate records, or unmatched IDs in either CSV |
 | Required text | No missing titles. Four blank overviews were excluded, including `370980` and `459488`. |
 | Structured metadata | No malformed JSON. One whitespace-only keyword name was dropped from each of `10956` and `338`. Both movies were retained. |
+| Character metadata | 106,257 cast entries in 4,803 validated credits rows. 105,574 usable character labels, 683 blank, zero missing/null or non-string values. 7,743 exact duplicate labels removed within movies. |
+| Character coverage | 4,746 source movies have at least one character label. Among retained movies, 4,744 of 4,799 (98.9%) have character labels and 55 have empty lists. The retained corpus has 97,820 labels after within-movie deduplication. |
 | Unknown values among retained records | 1,036 null budgets, one null release date, and no null runtimes |
 | English coverage | The source labels 4,505 input movies `en`. Among the 4,799 retained overviews, automatic detection estimated 4,793 English (99.9%), two non-English, and four undetermined. |
 | Historical coverage | Known release dates of retained movies run from 1916-09-04 through 2017-02-03. The snapshot supports historical searches within an incomplete collection, and releases after the cutoff are outside it. |
@@ -117,22 +128,25 @@ Store one UTF-8 JSON object per line in `processed/movies.jsonl`. All keys below
 | `production_companies` | array of strings | Company names from the movie file; `[]` when missing or empty. These are production companies and may not identify a single studio. |
 | `producers` | array of strings | Names from credits `crew` entries with `job` exactly `Producer`; `[]` if none or credits are missing. Executive producers are excluded. |
 | `top_cast` | array of strings | Up to five cast names sorted by ascending numeric `order`; `[]` if none or credits are missing. For ties, preserve source order; entries without valid order follow ordered entries in source order. |
+| `character_names` | array of strings | Readable character labels from `character` in all usable cast entries, in the same billing order as `top_cast`. Exact trimmed duplicates keep their first occurrence. `[]` if no usable labels or credits are unavailable. Newly prepared records always contain this key. |
 | `budget` | integer or null | Budget in USD; positive source values are retained, while missing, invalid, negative, or zero values become `null` (unknown). |
 | `release_date` | string or null | Optional; ISO `YYYY-MM-DD` when valid, otherwise `null`. |
 | `runtime_minutes` | number or null | Optional; nonnegative minutes when valid, otherwise `null`. |
 
 Join movie `id` to credits `movie_id` after validating and canonicalizing both as strings. Repeated IDs with identical non-ID source fields keep their first row. All rows sharing an ID with conflicting values are quarantined. Different IDs are kept distinct even if titles match.
 
-Each excluded movie receives one primary reason. Row width and ID checks take precedence, then missing title, missing overview, and malformed metadata. Diagnostic counts can overlap. Malformed JSON and incompatible structured metadata quarantine the affected movie or credits row for review. The report identifies each problem by CSV record number (first data record is 1), ID where available, and field. A whitespace-only keyword name in a valid array is a recoverable entry-level issue. Discard the entry and record it in the report. Movies with missing, conflicting, or unusable credits remain usable with empty producers and cast lists. Unmatched credits are reported separately.
+Each excluded movie receives one primary reason. Row width and ID checks take precedence, then missing title, missing overview, and malformed metadata. Diagnostic counts can overlap. Malformed JSON and incompatible structured metadata quarantine the affected movie or credits row for review. The report identifies each problem by CSV record number (first data record is 1), ID where available, and field. A whitespace-only keyword name in a valid array is a recoverable entry-level issue. Discard the entry and record it in the report. Movies with missing, conflicting, or unusable credits remain usable with empty producers, cast and character lists. Unmatched credits are reported separately.
 
-Build searchable text by joining `title`, `overview`, genre names, keyword names, `top_cast` names, and `production_companies` names in that order with newline separators, skipping empty values. This supports information needs about plots, actors, and production companies through the same text search. `producers` and `budget` remain display metadata and are not indexed; filtering is not yet specified. Only the retained top five cast members are searchable, and missing credits or company names can cause relevant movies to be missed. Name tokens are matched as text: this does not guarantee exact-person or exact-company matches, nor field-specific ranking. Keep these readable fields in the record for display and RAG; tokenization produces separate derived data for indexing. The same string `movie_id` identifies documents, postings, search results, and qrels. Treat IDs as opaque strings for joins and lexicographic ordering, including when reading CSV (avoid numeric inference).
+Character names cover all usable cast entries so searches can find supporting characters credited beyond the first five. A character label is a trimmed source string. Missing keys, nulls, blank strings and non-string values are reported under `cast.character` and skipped without affecting actor names or movie retention. Exact duplicates within one movie are removed after trimming, preserving the first label in billing order (ties and invalid order follow the existing cast rule). Case and punctuation variants remain as recorded. Composite labels such as `Bruce Wayne / Batman` preserve the full supplied string. The converter does not infer names, split aliases or identify which roles are fictional; a generic role such as `Guard` is retained if credited. The list represents movie-level evidence and is independent of the top-five actor list. Coverage statistics count validated credit entries before the movie join, then measure retained movies separately.
+
+Build searchable text by joining `title`, `overview`, genre names, keyword names, `top_cast` names, `production_companies` names and `character_names` in that order with newline separators, skipping empty values. Users can search for plots, actors, companies and characters through the same text search. Producers and budget are display metadata. Only the retained top five actor names are searchable through `top_cast`; all retained character labels contribute tokens. Missing credits or metadata can leave a relevant character undiscoverable. The index matches normalized word tokens across the entire document. A shared surname, alias token or two words from different names can match a query. Exact identity, phrase matching and field-specific ranking are outside this contract. The extra tokens can change document lengths and rankings, including rankings for existing plot queries. Keep the readable fields for display and RAG. The same string `movie_id` identifies documents, postings, search results and qrels. Treat IDs as opaque strings for joins and lexicographic ordering, including when reading CSV.
 
 Use the source snapshot above for dataset provenance and the stable TMDB ID for individual movie references.
 
 Illustrative synthetic record (not a dataset claim):
 
 ```json
-{"movie_id":"123","title":"Beyond the Stars","overview":"A crew searches for a new home in space.","genres":["Science Fiction"],"keywords":["space travel"],"production_companies":["Example Pictures"],"producers":["Alex Lee"],"top_cast":["Sam Kim"],"budget":1000000,"release_date":null,"runtime_minutes":null}
+{"movie_id":"123","title":"Beyond the Stars","overview":"A crew searches for a new home in space.","genres":["Science Fiction"],"keywords":["space travel"],"production_companies":["Example Pictures"],"producers":["Alex Lee"],"top_cast":["Sam Kim"],"character_names":["Commander Elara Voss","Niko / The Navigator"],"budget":1000000,"release_date":null,"runtime_minutes":null}
 ```
 
 A judgment row uses the same ID, for example `q01,123,2` under `query_id,movie_id,relevance`; grades are integers 0–3, and only explicitly judged pairs are recorded. This row is illustrative, not an actual judgment.

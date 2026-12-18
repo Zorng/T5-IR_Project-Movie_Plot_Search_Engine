@@ -52,7 +52,7 @@ For RAG, pass the query and readable movie records retrieved by BM25 to the gene
 
 ## Data and reproducibility
 
-The proposal identifies approximately 4,803 source movie records before cleaning. One movie is one searchable document containing its title, plot overview, genre names, keyword names, top-billed cast, and production company names. Users can search for plot themes, actors, or production companies. The final size must be measured after cleaning. Focus on English searchable text and retain movie IDs, source references, release dates, and runtimes where available.
+The proposal identifies approximately 4,803 source movie records before cleaning. One movie is one searchable document containing its title, plot overview, genre names, keyword names, top-billed cast, production company names and credited character names. Users can search for plot themes, actors, production companies or characters. The final size is measured after cleaning. Focus on English searchable text and retain movie IDs, source references, release dates, and runtimes where available.
 
 Keep raw inputs unchanged. Record the dataset source/version, cleaning decisions, preprocessing settings, and build identifier. Rebuild artifacts when data or preprocessing changes. Keep document IDs consistent across processed records, postings, and relevance judgments.
 
