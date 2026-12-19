@@ -40,6 +40,8 @@ preprocess("Amélie in Apollo 13")   # query tokens: ['amelie', 'in', 'apollo', 
 
 `build_document(record)` joins the searchable fields in the order defined in the [data contract](../../data/README.md), one value per line, skipping blank values. `preprocess(text, config)` returns tokens in order and keeps repeated tokens, so term frequency and document length stay correct.
 
+Preprocessing version 2 appends `character_names` to the searchable document. The readable labels come from all usable cast entries and use the existing tokenization settings. Older in-memory records without the character field contribute an empty character list. Reprepare the corpus and build new artifacts to search character names.
+
 | Rule | Setting | Reason |
 | --- | --- | --- |
 | Lowercase with `casefold()` | `casefold=True` | "Space" and "space" are the same term. `casefold` is the Unicode-aware form of `lower()`. |
@@ -123,7 +125,7 @@ search(query: str, method: str, limit: int, index: SearchIndex) -> list[SearchRe
 
 - Supported `method` values: `boolean`, `tfidf`, and `bm25`. `query` is a string. TF-IDF and BM25 take free text; Boolean takes explicit infix `AND`, `OR`, `NOT` and parentheses. Operators are uppercase, with precedence `NOT` > `AND` > `OR`; parentheses override precedence. A term is an unquoted operand that preprocessing must turn into exactly one token. Reject implicit operators, empty parentheses, unbalanced parentheses, missing operands, and operands producing zero or multiple tokens as invalid Boolean syntax. `NOT` complements against the IDs in the indexed corpus.
 - `limit` is a positive integer, default 10 at the caller; return at most that many results. Reject invalid limits. Empty or whitespace-only queries, and free-text queries with no tokens after preprocessing, return an empty list. Unsupported methods and invalid Boolean syntax raise distinct validation errors for the backend to translate into client errors; no matches returns an empty list.
-- Every result contains `movie_id`, `title`, `overview`, `genres`, `production_companies`, `producers`, `top_cast`, and `budget` copied from its record. Ranked results also contain a numeric `score`; Boolean results omit `score`. TF-IDF and BM25 return positive-scoring matches only. Rank by descending full-precision score, then ascending lexicographic `movie_id`; Boolean results use ascending lexicographic `movie_id`. Apply the limit after ordering. Keep full precision internally and round only in the display layer.
+- Every result contains `movie_id`, `title`, `overview`, `genres`, `production_companies`, `producers`, `top_cast`, `character_names`, and `budget` copied from its record. Ranked results also contain a numeric `score`; Boolean results omit `score`. TF-IDF and BM25 return positive-scoring matches only. Rank by descending full-precision score, then ascending lexicographic `movie_id`; Boolean results use ascending lexicographic `movie_id`. Apply the limit after ordering. Keep full precision internally and round only in the display layer.
 
 Illustrative search and output, using the synthetic data record in the data contract. The score is a made-up example of response shape, not a measured result:
 
@@ -133,7 +135,8 @@ search("space travel", method="bm25", limit=5, index=index)
 #   "overview": "A crew searches for a new home in space.",
 #   "genres": ["Science Fiction"],
 #   "production_companies": ["Example Pictures"], "producers": ["Alex Lee"],
-#   "top_cast": ["Sam Kim"], "budget": 1000000,
+#   "top_cast": ["Sam Kim"], "character_names": ["Commander Elara Voss", "Niko / The Navigator"],
+#   "budget": 1000000,
 #   "score": 1.23456789}]
 
 search("space AND travel", method="boolean", limit=5, index=index)

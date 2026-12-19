@@ -29,7 +29,7 @@ class SearchTest(unittest.TestCase):
 
         self.assertEqual([(r["movie_id"], r["score"]) for r in results], expected)
         self.assertEqual(set(results[0]), set(DISPLAY_FIELDS) | {"score"})
-        self.assertEqual(results[0]["title"], "Space Rescue")
+        self.assertEqual(results[0]["title"], "Home Among the Stars")
 
     def test_tfidf_results_follow_the_scorer(self):
         norms = tfidf.document_norms(self.index.postings, self.index.num_documents)
@@ -88,12 +88,29 @@ class SearchTest(unittest.TestCase):
 
     def test_results_are_copies_of_the_records(self):
         result = search(QUERY, "bm25", 1, self.index)[0]
+        original_title = result["title"]
         result["genres"].append("changed")
         result["title"] = "changed"
 
         record = self.index.records[result["movie_id"]]
         self.assertNotIn("changed", record["genres"])
-        self.assertEqual(record["title"], "Space Rescue")
+        self.assertEqual(record["title"], original_title)
+
+    def test_character_search_in_all_methods(self):
+        for method, query in (("boolean", "Elara AND Voss"), ("tfidf", "Elara Voss"), ("bm25", "Elara Voss")):
+            with self.subTest(method=method):
+                results = search(query, method, 15, self.index)
+                self.assertEqual(results[0]["movie_id"], "1")
+                self.assertIn("Commander Elara Voss", results[0]["character_names"])
+                results[0]["character_names"].append("changed")
+                self.assertNotIn("changed", self.index.records["1"]["character_names"])
+                if method == "boolean":
+                    self.assertEqual(len(results), 1)
+                else:
+                    self.assertEqual({record["movie_id"] for record in results}, {"1", "2", "4"})
+
+        self.assertEqual([r["movie_id"] for r in search("Voss", "boolean", 15, self.index)], ["1", "2"])
+        self.assertEqual(search("Vossl", "boolean", 15, self.index), [])
 
 
 if __name__ == "__main__":

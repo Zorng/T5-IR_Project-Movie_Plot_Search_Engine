@@ -41,6 +41,8 @@ def test_build_document_joins_fields_in_contract_order(movies):
             "Sam Kim",
             "Ari Chen",
             "Example Pictures",
+            "Commander Elara Voss",
+            "Niko / The Navigator",
         ]
     )
 
@@ -62,6 +64,12 @@ def test_build_document_skips_blank_values(movies):
     record = movies["1"] | {"keywords": ["", "   ", "space travel"]}
     assert "\n\n" not in build_document(record)
     assert build_document(record) == build_document(movies["1"])
+
+
+def test_build_document_accepts_legacy_record_without_characters(movies):
+    record = dict(movies["3"])
+    del record["character_names"]
+    assert build_document(record) == build_document(movies["3"])
 
 
 def test_build_document_excludes_display_only_fields(movies):
@@ -167,7 +175,7 @@ def test_fixture_document_tokens(movies):
 
 def test_default_config():
     assert DEFAULT_CONFIG == PreprocessConfig(
-        version=1, casefold=True, strip_accents=True, keep_numbers=True
+        version=2, casefold=True, strip_accents=True, keep_numbers=True
     )
     assert preprocess("Amélie 13") == preprocess("Amélie 13", DEFAULT_CONFIG)
 
@@ -181,4 +189,4 @@ def test_config_switches():
 
 def test_config_is_read_only():
     with pytest.raises(AttributeError):
-        DEFAULT_CONFIG.version = 2
+        DEFAULT_CONFIG.version = 3
