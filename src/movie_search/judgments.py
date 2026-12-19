@@ -552,13 +552,14 @@ def overlap_flags(rel_sets, queries, threshold=0.2):
 
 
 def find_movies(corpus, terms, limit=30):
-    """Case-insensitive search of title, overview, genres and keywords for all terms."""
+    """Case-insensitive search of title, overview, genres, keywords and character names for all terms."""
     terms = [t.lower() for t in terms]
     hits = []
     for movie_id in sorted(corpus):
         movie = corpus[movie_id]
         text = " ".join([movie["title"], movie["overview"],
-                         *movie.get("genres", []), *movie.get("keywords", [])]).lower()
+                         *movie.get("genres", []), *movie.get("keywords", []),
+                         *movie.get("character_names", [])]).lower()
         if all(term in text for term in terms):
             hits.append(movie_id)
             if len(hits) >= limit:

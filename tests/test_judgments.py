@@ -118,6 +118,22 @@ class AssignmentTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             jd.assign_judges(["q01"], ["j1", "j2"])
 
+class FindMoviesTests(unittest.TestCase):
+    def setUp(self):
+        self.corpus = jd.load_corpus(FIXTURE)
+
+    def test_finds_character_present_only_in_credits(self):
+        self.assertEqual(jd.find_movies(self.corpus, ["navigator"]), ["1"])
+
+    def test_substring_matches_are_candidates_not_identity(self):
+        # "Elara Voss" is also a substring of the different label "Elara Vossler";
+        # judges must still check whole labels (protocol, character rubric).
+        self.assertEqual(jd.find_movies(self.corpus, ["elara voss"]), ["1", "4"])
+
+    def test_movies_without_character_names_are_still_searchable_by_text(self):
+        record = dict(self.corpus["1"])
+        del record["character_names"]
+        self.assertEqual(jd.find_movies({"1": record}, ["beyond"]), ["1"])
 
 class SheetTests(unittest.TestCase):
     def test_sheet_shows_only_allowed_fields(self):
