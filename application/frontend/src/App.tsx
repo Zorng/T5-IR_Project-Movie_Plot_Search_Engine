@@ -59,7 +59,7 @@ function ResultsPanel({ method, results, searched, onSelect }: { method: Method;
 
   return (
     <article className="panel results-panel" aria-label={`${method} results`}>
-      <div className="panel-heading"><h3>{method}</h3><span className="status">{movieRepository.mode === 'fixture' ? 'Not connected' : 'Live'}</span></div>
+      <div className="panel-heading"><h3>{method}</h3><span className="status">{movieRepository.mode === 'fixture' ? 'Fixture' : 'API'}</span></div>
       <div className="table-scroll"><table>
         <thead><tr><th scope="col">Movie</th><th scope="col">Genre</th><th scope="col">Score</th></tr></thead>
         <tbody>{visibleResults.map(({ movie, score }) => (
@@ -69,7 +69,7 @@ function ResultsPanel({ method, results, searched, onSelect }: { method: Method;
           </tr>
         ))}</tbody>
       </table></div>
-      {results.length === 0 && <p className="table-empty">{searched ? 'No movies match this search.' : 'Enter a query to see sample matches.'}</p>}
+      {results.length === 0 && <p className="table-empty">{searched ? 'No movies match this search.' : 'Enter a query to see results.'}</p>}
       {results.length > 0 && <nav className="pagination" aria-label={`${method} result pages`}>
         <span>Showing {start + 1}–{Math.min(start + PAGE_SIZE, results.length)} of {results.length}</span>
         <div className="pagination-controls">
@@ -138,7 +138,7 @@ function App() {
           <fieldset className="bm25-config"><legend>BM25 configuration</legend><label htmlFor="k1">k1<input id="k1" type="number" min="0" step="any" required value={k1} onChange={(event) => setK1(event.target.value)} /></label><label htmlFor="b">b<input id="b" type="number" min="0" max="1" step="any" required value={b} onChange={(event) => setB(event.target.value)} /></label><span>Used for the next search.</span></fieldset>
         </form>
         {error && <p className="search-error" role="alert">{error}</p>}
-        <p className="helper">Try “space”, “Sam Kim”, or “Example Pictures”. Newer movies may be absent from the dataset.</p>
+        <p className="helper">Search by plot, actor, production company or character. Newer movies may be absent from the dataset.</p>
       </section>
 
       <section className="section" aria-labelledby="evaluation-title">

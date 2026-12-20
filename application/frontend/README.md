@@ -1,26 +1,21 @@
 # Frontend — React + TypeScript
 
-A Vite-based frontend for the movie plot search application. The comparison screen currently uses a dummy repository backed by fictional fixture records; backend integration is still to be implemented.
+The Vite frontend sends one query to the FastAPI comparison endpoint and displays both rankings. Evaluation remains unavailable until applicable judgments are integrated.
 
-## Getting started
+## Run locally
 
-From `application/frontend/`, use Node.js 20.19+ or 22.12+ (as required by Vite):
+Start the backend from the project root with a compatible index as described in the [backend guide](../backend/README.md). In a second terminal:
 
 ```sh
+cd application/frontend
 npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. For validation and a production build:
+Open the URL printed by Vite. In development, `/api` requests are proxied to `http://127.0.0.1:8000`, where the backend must be running. `npm run preview` uses the same proxy. A production deployment must route `/api` to the backend separately.
 
-```sh
-npm run lint
-npm run build
-npm run preview
-```
+For frontend validation, run `npm run lint` and `npm run build`.
 
-## Planned work
+## Repository
 
-The UI calls `src/repository/index.ts`, which selects the fixture implementation of the asynchronous `MovieRepository` interface. The fixture uses a simple text filter and returns the same unranked matches for both methods, with unavailable scores and metrics.
-
-To connect the backend, implement `MovieRepository` in an API adapter and change the binding in `src/repository/index.ts`. The proposed comparison API returns both methods for one query; map its response to the frontend comparison types. Evaluation metrics require applicable relevance judgments and agreed metric semantics. Preserve backend ordering and do not put secrets or retrieval algorithms in the browser. See the [shared search contract](../../src/movie_search/README.md).
+`src/repository/index.ts` selects the API implementation of `MovieRepository`. It sends `query`, `limit` and BM25 parameters to `POST /api/search` and preserves the order returned for each method. If the request fails, the UI shows an error. To use the fictional preview without a backend, switch the export in `index.ts` to `fixtureRepository`; it uses an unranked text filter and no scores or metrics.
