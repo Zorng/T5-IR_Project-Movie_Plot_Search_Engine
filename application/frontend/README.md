@@ -12,10 +12,16 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. In development, `/api` requests are proxied to `http://127.0.0.1:8000`, where the backend must be running. `npm run preview` uses the same proxy. A production deployment must route `/api` to the backend separately.
+Open the URL printed by Vite. In development, `/api` requests are proxied to `http://127.0.0.1:8000`, where the backend must be running. `npm run preview` uses the same proxy. For production, the Netlify build creates an `/api` proxy to the configured Render service.
 
 For frontend validation, run `npm run lint` and `npm run build`.
 
 ## Repository
 
 `src/repository/index.ts` selects the API implementation of `MovieRepository`. It sends `query`, `limit` and BM25 parameters to `POST /api/search` and preserves the order returned for each method. If the request fails, the UI shows an error. To use the fictional preview without a backend, switch the export in `index.ts` to `fixtureRepository`; it uses an unranked text filter and no scores or metrics.
+
+## Deploy on Netlify
+
+The root `netlify.toml` configures the frontend base directory, build command, publish directory and Node version. In Netlify, set the build environment variable `RENDER_API_ORIGIN` to the Render service origin, for example `https://example.onrender.com`, without a path or trailing slash. This is a public backend URL, not a secret. The build checks it and writes `dist/_redirects`, forwarding `/api/*` to the same path on Render. Configure the variable for every deploy context that should reach the backend.
+
+Commit these files to the branch selected by Netlify. A normal local `npm run build` does not require this variable; the Netlify build fails clearly if it is missing or invalid. The proxy applies only on Netlify: `npm run dev` and `npm run preview` continue to use Vite’s local proxy. Netlify proxy requests can time out while a sleeping Render service wakes, so check the backend health URL if a request fails. For other static hosts, configure an equivalent `/api` reverse proxy.
