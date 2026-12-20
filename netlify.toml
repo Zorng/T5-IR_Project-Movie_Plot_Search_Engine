@@ -1,0 +1,7 @@
+[build]
+  base = "application/frontend"
+  command = "npm run build && node scripts/write-netlify-redirects.mjs"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
