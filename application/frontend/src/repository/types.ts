@@ -22,4 +22,5 @@ export type SearchComparison = { tfidf: MethodResult; bm25: MethodResult & { con
 export interface MovieRepository {
   readonly mode: 'fixture' | 'live'
   compare(query: string, limit: number, bm25: Bm25Config): Promise<SearchComparison>
+  getPosterUrl(movieId: string, signal?: AbortSignal): Promise<string | null>
 }

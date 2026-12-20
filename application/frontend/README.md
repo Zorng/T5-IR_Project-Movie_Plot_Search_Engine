@@ -25,3 +25,7 @@ For frontend validation, run `npm run lint` and `npm run build`.
 The root `netlify.toml` configures the frontend base directory, build command, publish directory and Node version. In Netlify, set the build environment variable `RENDER_API_ORIGIN` to the Render service origin, for example `https://example.onrender.com`, without a path or trailing slash. This is a public backend URL, not a secret. The build checks it and writes `dist/_redirects`, forwarding `/api/*` to the same path on Render. Configure the variable for every deploy context that should reach the backend.
 
 Commit these files to the branch selected by Netlify. A normal local `npm run build` does not require this variable; the Netlify build fails clearly if it is missing or invalid. The proxy applies only on Netlify: `npm run dev` and `npm run preview` continue to use Vite’s local proxy. Netlify proxy requests can time out while a sleeping Render service wakes, so check the backend health URL if a request fails. For other static hosts, configure an equivalent `/api` reverse proxy.
+
+## Posters
+
+Opening a movie's details fetches its poster through the backend. Configure `TMDB_READ_ACCESS_TOKEN` on the backend as described in the [backend guide](../backend/README.md); the browser loads available images directly from TMDB. Missing posters and lookup failures show a placeholder. Fixture preview uses placeholders.

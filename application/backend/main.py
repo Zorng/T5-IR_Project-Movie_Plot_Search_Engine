@@ -10,6 +10,7 @@ from fastapi import FastAPI, HTTPException, Request
 from movie_search.search import search
 from movie_search.storage import load_index
 
+from .posters import poster_url
 from .schemas import Bm25Result, ComparisonResponse, MethodResult, Movie, SearchHit, SearchRequest
 
 logger = logging.getLogger(__name__)
@@ -39,6 +40,16 @@ def health(request: Request):
     if request.app.state.index is None:
         raise HTTPException(status_code=503, detail="Search index unavailable")
     return {"status": "ready"}
+
+
+@app.get("/api/movies/{movie_id}/poster")
+def movie_poster(movie_id: str, request: Request):
+    index = request.app.state.index
+    if index is None:
+        raise HTTPException(status_code=503, detail="Search index unavailable")
+    if movie_id not in index.records:
+        raise HTTPException(status_code=404, detail="Movie not found")
+    return {"poster_url": poster_url(movie_id)}
 
 
 @app.post("/api/search", response_model=ComparisonResponse)
