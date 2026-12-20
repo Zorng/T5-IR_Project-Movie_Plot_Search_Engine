@@ -78,3 +78,51 @@ def test_bm25_parameters_affect_scores_but_not_tfidf(client):
     second = {h["movie"]["movie_id"]: h["score"] for h in b["bm25"]["hits"]}
     assert first.keys() == second.keys()
     assert any(first[k] != second[k] for k in first)
+
+
+def test_poster_without_token_and_unknown_movie(client, monkeypatch):
+    monkeypatch.delenv("TMDB_READ_ACCESS_TOKEN", raising=False)
+    assert client.get("/api/movies/1/poster").json() == {"poster_url": None}
+    assert client.get("/api/movies/999999999/poster").status_code == 404
+
+
+def test_poster_lookup_cached_and_failures_retry(client, monkeypatch):
+    from io import BytesIO
+    from urllib.error import URLError
+    from application.backend import posters
+
+    posters._lookup.cache_clear()
+    monkeypatch.setenv("TMDB_READ_ACCESS_TOKEN", "test-token")
+    calls = []
+
+    def fake_open(request, timeout):
+        calls.append(request)
+        assert timeout == 4
+        assert request.get_header("Authorization") == "Bearer test-token"
+        return BytesIO(b'{"poster_path": "/example.jpg"}')
+
+    monkeypatch.setattr(posters, "urlopen", fake_open)
+    assert client.get("/api/movies/1/poster").json() == {"poster_url": "https://image.tmdb.org/t/p/w342/example.jpg"}
+    assert client.get("/api/movies/1/poster").status_code == 200
+    assert len(calls) == 1
+    posters._lookup.cache_clear()
+
+    def unavailable(*args, **kwargs):
+        calls.append(None)
+        raise URLError("offline")
+
+    monkeypatch.setattr(posters, "urlopen", unavailable)
+    assert client.get("/api/movies/1/poster").json() == {"poster_url": None}
+    assert client.get("/api/movies/1/poster").json() == {"poster_url": None}
+    assert len(calls) == 3
+
+
+def test_poster_rejects_untrusted_path(client, monkeypatch):
+    from io import BytesIO
+    from application.backend import posters
+
+    posters._lookup.cache_clear()
+    monkeypatch.setenv("TMDB_READ_ACCESS_TOKEN", "test-token")
+    monkeypatch.setattr(posters, "urlopen", lambda *args, **kwargs: BytesIO(b'{"poster_path": "//other.example/a.jpg"}'))
+    assert client.get("/api/movies/1/poster").json() == {"poster_url": None}
+    posters._lookup.cache_clear()

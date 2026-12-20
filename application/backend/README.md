@@ -30,7 +30,7 @@ The API loads this build once at startup. If the variable is missing or the buil
 python -m pytest tests/test_backend.py -q
 ```
 
-The frontend still uses its fixture repository; an API adapter and local development proxy or CORS configuration are needed to connect it. Do not commit secrets, raw data, or generated index artifacts.
+The frontend uses the API repository and a same-origin proxy. Do not commit secrets, raw data, or generated index artifacts.
 
 ## Render deployment preparation
 
@@ -46,3 +46,9 @@ The build script downloads the pinned Kaggle dataset version 2 using the officia
 The public dataset downloaded without credentials during local testing. If Kaggle requires authentication for your account or environment, configure `KAGGLE_API_TOKEN` as a secret in Render; never commit credentials. A download, fingerprint or preparation failure stops the build instead of deploying a silently different corpus. The fixed fingerprints keep the deployment aligned with the current evaluation corpus; any deliberate dataset or preparation change requires reviewing and updating the fingerprints and rebuilding dependent evaluation artifacts.
 
 Render's runtime filesystem is ephemeral: files changed at runtime do not persist across restarts or redeploys. The index is produced as part of the build and loaded at startup; don't use Render's separate pre-deploy command for it. A persistent disk isn't required for this read-only index workflow, provided the build step can reproduce it.
+
+## Movie posters
+
+To enable posters, obtain a TMDB API read access token from your TMDB account and set `TMDB_READ_ACCESS_TOKEN` in the backend environment (in Render, add it as a secret environment variable). Restart the backend after changing it. Never put the token in frontend variables or commit it.
+
+`GET /api/movies/{movie_id}/poster` looks up a movie in the loaded index, then fetches its poster path from TMDB on demand. It returns `{"poster_url": null}` if no token or poster is available, or if TMDB is temporarily unreachable. Successful lookups and missing posters are cached in memory (up to 512 entries per backend process); no poster images are downloaded to the server. Search and indexing work without a token.
