@@ -31,3 +31,18 @@ python -m pytest tests/test_backend.py -q
 ```
 
 The frontend still uses its fixture repository; an API adapter and local development proxy or CORS configuration are needed to connect it. Do not commit secrets, raw data, or generated index artifacts.
+
+## Render deployment preparation
+
+Create a Python web service with the **repository root** as its root directory. In Render, set:
+
+- Build command: `pip install -e '.[backend,deployment]' && python scripts/prepare_deployment_index.py`
+- Start command: `python -m uvicorn application.backend.main:app --host 0.0.0.0 --port $PORT`
+- Environment variable: `MOVIE_SEARCH_INDEX_DIR=artifacts/deployment`
+- Health check path: `/health`.
+
+The build script downloads the pinned Kaggle dataset version 2 using the official CLI, checks both source CSV SHA-256 values, prepares records with the shared corpus module, verifies the processed corpus fingerprint, and builds and validates `artifacts/deployment`. The temporary downloaded source files are removed after preparation. Raw data and generated artifacts remain excluded from Git; do not upload them without confirming the dataset's reuse terms. The endpoint returns HTTP 503 if the configured index is missing or incompatible. Set up Netlify's production proxy or CORS separately before connecting the deployed frontend.
+
+The public dataset downloaded without credentials during local testing. If Kaggle requires authentication for your account or environment, configure `KAGGLE_API_TOKEN` as a secret in Render; never commit credentials. A download, fingerprint or preparation failure stops the build instead of deploying a silently different corpus. The fixed fingerprints keep the deployment aligned with the current evaluation corpus; any deliberate dataset or preparation change requires reviewing and updating the fingerprints and rebuilding dependent evaluation artifacts.
+
+Render's runtime filesystem is ephemeral: files changed at runtime do not persist across restarts or redeploys. The index is produced as part of the build and loaded at startup; don't use Render's separate pre-deploy command for it. A persistent disk isn't required for this read-only index workflow, provided the build step can reproduce it.
