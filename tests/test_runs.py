@@ -30,7 +30,7 @@ class RankedRunsTest(unittest.TestCase):
             self.assertEqual(set(run), set(QUERIES))
             self.assertLessEqual(max(len(results) for results in run.values()), 5)
 
-        self.assertEqual(self.runs["bm25"]["q01"][0][0], "3")  # "Space Rescue"
+        self.assertEqual(self.runs["bm25"]["q01"][0][0], "14")  # Home Among the Stars
         self.assertEqual(self.runs["bm25"]["q03"], [])  # no movie mentions a dragon
 
     def test_bm25_parameters_are_passed_on(self):

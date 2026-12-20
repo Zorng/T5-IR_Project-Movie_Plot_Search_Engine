@@ -7,7 +7,6 @@ from movie_search import storage
 from movie_search.boolean import boolean_search
 from movie_search.corpus import sha256_file
 from movie_search.indexing import build_index
-from movie_search.preprocessing import PreprocessConfig
 from movie_search.storage import IncompatibleIndexError, load_index, save_index
 
 FIXTURE = Path(__file__).resolve().parents[1] / "data" / "fixtures" / "movies.jsonl"
@@ -44,14 +43,14 @@ def edit_json(path, change):
 def test_round_trip_preserves_index_and_search_results(index, build):
     loaded = load_index(build, expected_corpus_id=CORPUS_ID)
     assert loaded == index
-    for query in ["space AND rescue", "Sam AND Kim", "NOT space", "cat OR catalog"]:
+    for query in ["space AND rescue", "Sam AND Kim", "NOT space", "cat OR catalog", "Elara AND Voss"]:
         assert boolean_search(query, loaded) == boolean_search(query, index)
 
 
 def test_manifest_records_what_the_build_came_from(build):
     manifest = json.loads((build / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["corpus_id"] == CORPUS_ID
-    assert manifest["preprocess_config"]["version"] == 1
+    assert manifest["preprocess_config"]["version"] == 2
     assert manifest["num_documents"] == 15
     assert sorted(path.name for path in build.iterdir()) == [
         "document_stats.json",
@@ -87,8 +86,9 @@ def test_build_from_another_corpus_is_rejected(build):
 
 
 def test_build_with_other_preprocessing_is_rejected(build):
+    edit_json(build / "manifest.json", lambda manifest: manifest["preprocess_config"].update(version=1))
     with pytest.raises(IncompatibleIndexError, match="preprocessing"):
-        load_index(build, config=PreprocessConfig(version=2))
+        load_index(build)
 
 
 def test_build_in_another_format_is_rejected(build):

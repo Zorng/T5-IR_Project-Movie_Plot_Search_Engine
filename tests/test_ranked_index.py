@@ -55,7 +55,7 @@ class RankedSearchOnIndexTest(unittest.TestCase):
         tokens = preprocess("space exploration and survival")
         ranked = bm25.rank_bm25(tokens, self.index.postings, self.index.document_lengths, limit=15)
 
-        self.assertEqual(ranked[0][0], "3")  # "Space Rescue": space appears twice
+        self.assertEqual(ranked[0][0], "14")  # Home Among the Stars with the extended fixture
         self.assertTrue(all(movie_id in self.index.records for movie_id, _ in ranked))
 
     def test_word_matching_nothing_gives_no_results(self):

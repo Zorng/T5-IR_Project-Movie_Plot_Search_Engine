@@ -18,6 +18,8 @@ python scripts/build_index.py --corpus data/fixtures/movies.jsonl --artifacts /t
 
 Load a build in Python with `movie_search.storage.load_index`.
 
+After adding `character_names`, rerun the [corpus preparation notebook](../notebook/01_data_exploration.ipynb) before building. The build command requires this field, the new corpus fingerprint and preprocessing version 2 identify the new index, and version 1 artifacts are incompatible with the current default. If several build folders exist, use the new build's path explicitly in `scripts/make_runs.py --index`. Preserve previous run and pool provenance when preparing new evaluation results.
+
 ## Build layout
 
 ```text
