@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { movieRepository, type Bm25Config, type Evaluation, type MethodResult, type Movie, type SearchComparison, type SearchHit } from './repository'
 import './App.css'
 
@@ -19,6 +19,25 @@ function EvaluationPanel({ method, evaluation, bm25Config }: { method: Method; e
       ))}</div>
     </article>
   )
+}
+
+function MoviePoster({ movie, thumbnail = false }: { movie: Movie; thumbnail?: boolean }) {
+  const [poster, setPoster] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    movieRepository.getPosterUrl(movie.movie_id, controller.signal)
+      .then((url) => { if (!controller.signal.aborted) setPoster(url) })
+      .catch(() => { if (!controller.signal.aborted) setPoster(null) })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [movie.movie_id])
+
+  return <div className={thumbnail ? "movie-poster poster-thumbnail" : "movie-poster"}>
+    {poster ? <img src={poster} alt={thumbnail ? "" : `${movie.title} poster`} onError={() => setPoster(null)} /> :
+      <span aria-label={loading ? "Loading poster" : "Poster unavailable"}>{thumbnail ? '—' : loading ? 'Loading poster…' : 'Poster unavailable'}</span>}
+  </div>
 }
 
 function MovieDialog({ movie, onClose }: { movie: Movie; onClose: () => void }) {
@@ -45,12 +64,13 @@ function MovieDialog({ movie, onClose }: { movie: Movie; onClose: () => void }) 
   return (
     <dialog ref={dialogRef} className="movie-dialog" aria-labelledby="movie-dialog-title" onClose={onClose}>
       <div className="dialog-heading"><div><p className="dialog-label">Movie details</p><h2 id="movie-dialog-title">{movie.title}</h2></div><form method="dialog"><button className="dialog-close" aria-label="Close movie details">×</button></form></div>
+      <MoviePoster key={movie.movie_id} movie={movie} />
       <dl className="movie-details">{fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     </dialog>
   )
 }
 
-function ResultsPanel({ method, results, searched, onSelect }: { method: Method; results: SearchHit[]; searched: boolean; onSelect: (movie: Movie) => void }) {
+function ResultsPanel({ method, results, searched, onSelect, active }: { method: Method; results: SearchHit[]; searched: boolean; onSelect: (movie: Movie) => void; active: boolean }) {
   const [page, setPage] = useState(1)
   const pageCount = Math.max(1, Math.ceil(results.length / PAGE_SIZE))
   const currentPage = Math.min(page, pageCount)
@@ -58,14 +78,14 @@ function ResultsPanel({ method, results, searched, onSelect }: { method: Method;
   const visibleResults = results.slice(start, start + PAGE_SIZE)
 
   return (
-    <article className="panel results-panel" aria-label={`${method} results`}>
-      <div className="panel-heading"><h3>{method}</h3><span className="status">{movieRepository.mode === 'fixture' ? 'Fixture' : 'API'}</span></div>
+    <article className="panel results-panel" role="tabpanel" id={`panel-${method}`} aria-labelledby={`tab-${method}`} hidden={!active}>
+      {active && <>
       <div className="table-scroll"><table>
         <thead><tr><th scope="col">Movie</th><th scope="col">Genre</th><th scope="col">Score</th></tr></thead>
         <tbody>{visibleResults.map(({ movie, score }) => (
           <tr key={movie.movie_id} onClick={() => onSelect(movie)} className="movie-row">
-            <td><button type="button" className="movie-link" onClick={(event) => { event.stopPropagation(); onSelect(movie) }}>{movie.title}</button><span className="movie-overview">{movie.overview}</span></td>
-            <td>{movie.genres.join(', ') || '—'}</td><td>{score === null ? '—' : score.toFixed(3)}</td>
+            <td><div className="movie-cell"><MoviePoster movie={movie} thumbnail /><div className="movie-summary"><button type="button" className="movie-link" onClick={(event) => { event.stopPropagation(); onSelect(movie) }}>{movie.title}</button><span className="movie-overview">{movie.overview}</span></div></div></td>
+            <td><span className="movie-genres">{movie.genres.join(', ') || '—'}</span></td><td><span className="movie-score">{score === null ? '—' : score.toFixed(3)}</span></td>
           </tr>
         ))}</tbody>
       </table></div>
@@ -78,12 +98,14 @@ function ResultsPanel({ method, results, searched, onSelect }: { method: Method;
           <button type="button" onClick={() => setPage(currentPage + 1)} disabled={currentPage === pageCount} aria-label={`Next ${method} results page`}>Next</button>
         </div>
       </nav>}
+      </>}
     </article>
   )
 }
 
 function App() {
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null)
+  const [activeMethod, setActiveMethod] = useState<Method>('TF-IDF')
   const [query, setQuery] = useState('')
   const [k1, setK1] = useState('1.2')
   const [b, setB] = useState('0.75')
@@ -123,6 +145,14 @@ function App() {
     }
   }
 
+  function handleTabKey(event: KeyboardEvent<HTMLButtonElement>) {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+    event.preventDefault()
+    const next = event.key === 'Home' ? methods[0] : event.key === 'End' ? methods[methods.length - 1] : activeMethod === 'TF-IDF' ? 'BM25' : 'TF-IDF'
+    setActiveMethod(next)
+    document.getElementById(`tab-${next}`)?.focus()
+  }
+
   function methodResult(method: Method): MethodResult | null {
     return comparison?.[method === 'TF-IDF' ? 'tfidf' : 'bm25'] ?? null
   }
@@ -148,9 +178,18 @@ function App() {
 
       <section className="section" aria-labelledby="results-title" aria-live="polite">
         <div className="section-heading"><div><span className="section-number">03</span><h2 id="results-title">Results</h2></div><p>{loading ? 'Searching…' : searched && comparison ? 'Results loaded' : 'Search to compare results'}</p></div>
-        {movieRepository.mode === 'fixture' && <p className="results-note">Both tables currently show the same unranked fixture matches; they are not TF-IDF or BM25 results.</p>}
-        <div className="comparison-grid">{methods.map((method) => <ResultsPanel key={`${method}-${searchVersion}`} method={method} results={methodResult(method)?.hits ?? []} searched={searched && !loading && !error} onSelect={setSelectedMovie} />)}</div>
+        {movieRepository.mode === 'fixture' && <p className="results-note">Both tabs currently show the same unranked fixture matches; they are not TF-IDF or BM25 results.</p>}
+        <div className="results-tabs" role="tablist" aria-label="Retrieval method">
+          {methods.map((method) => <button key={method} type="button" role="tab" id={`tab-${method}`} aria-controls={`panel-${method}`} aria-selected={activeMethod === method} tabIndex={activeMethod === method ? 0 : -1} onClick={() => setActiveMethod(method)} onKeyDown={handleTabKey}>{method}</button>)}
+          <span className="status">{movieRepository.mode === 'fixture' ? 'Fixture' : 'API'}</span>
+        </div>
+        {methods.map((method) => <ResultsPanel key={`${method}-${searchVersion}`} method={method} results={methodResult(method)?.hits ?? []} searched={searched && !loading && !error} onSelect={setSelectedMovie} active={activeMethod === method} />)}
       </section>
+      <footer className="credits" aria-label="Credits">
+        <h2>Credits</h2>
+        <a href="https://www.themoviedb.org" target="_blank" rel="noreferrer"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="The Movie Database" /></a>
+        <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+      </footer>
       {selectedMovie && <MovieDialog movie={selectedMovie} onClose={() => setSelectedMovie(null)} />}
     </main>
   )
