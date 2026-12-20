@@ -1,18 +1,26 @@
 # Frontend — React + TypeScript
 
-This folder will contain the browser interface. No frontend has been scaffolded yet.
+A Vite-based frontend for the movie plot search application. The comparison screen currently uses a dummy repository backed by fictional fixture records; backend integration is still to be implemented.
 
-## Initial features
+## Getting started
 
-- Query input and search action.
-- Retrieval-method selection: Boolean, TF-IDF/cosine, and BM25.
-- Ranked movie cards showing title, overview, genres, source reference, and the returned score where appropriate.
-- Loading, no-results, and request-error states.
+From `application/frontend/`, use Node.js 20.19+ or 22.12+ (as required by Vite):
 
-Keep styling simple and readable. Accounts, saved movies, chat, and administrative pages are outside the initial scope.
+```sh
+npm ci
+npm run dev
+```
 
-## Implementation guidelines
+Open the local URL printed by Vite. For validation and a production build:
 
-Keep search request/response types and the API client in a small dedicated module. Use the [application API agreement](../README.md) with the backend owner. Preserve the order returned by the backend; do not recompute or reorder ranking scores in the browser. Render movie text as text rather than injecting dataset HTML. Keep the API base URL configurable and never put secrets in frontend configuration.
+```sh
+npm run lint
+npm run build
+npm run preview
+```
 
-Suggested implementation folders are `src/components/`, `src/api/`, and `src/types/`; create them when needed. Add `package.json`, a dependency lockfile, and verified install/development/build commands when initializing the application.
+## Planned work
+
+The UI calls `src/repository/index.ts`, which selects the fixture implementation of the asynchronous `MovieRepository` interface. The fixture uses a simple text filter and returns the same unranked matches for both methods, with unavailable scores and metrics.
+
+To connect the backend, implement `MovieRepository` in an API adapter and change the binding in `src/repository/index.ts`. The proposed comparison API returns both methods for one query; map its response to the frontend comparison types. Evaluation metrics require applicable relevance judgments and agreed metric semantics. Preserve backend ordering and do not put secrets or retrieval algorithms in the browser. See the [shared search contract](../../src/movie_search/README.md).
