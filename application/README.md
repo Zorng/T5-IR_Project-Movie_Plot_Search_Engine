@@ -12,9 +12,9 @@ The application compares TF-IDF and BM25 results for the same movie query using 
 
 The backend calls the shared Python implementation once for each ranking method and combines the results. It does not duplicate ranking algorithms or run notebooks. No separate database is required initially.
 
-## Proposed comparison API
+## Comparison API
 
-`POST /api/search` is a proposed endpoint, not an implemented service. It accepts one query, result limit, and BM25 configuration, with no method selector:
+`POST /api/search` accepts one query, result limit, and BM25 configuration, with no method selector. The backend is implemented; the frontend adapter and evaluation integration are pending:
 
 ```json
 {"query":"space exploration and survival","limit":10,"bm25":{"k1":1.2,"b":0.75}}
@@ -36,6 +36,6 @@ The UI defaults to `k1 = 1.2` and `b = 0.75`; the backend validates finite `k1 >
 
 `hits` preserve each method's ranked order and contain at most `limit` items. Scores retain full precision and must not be compared numerically across different methods. An empty or stop-word-only query and no matches produce empty hit lists. Reject invalid limits and return a clear error if either retrieval method or its artifacts are unavailable; do not silently substitute one method's results for another's. Movie fields shown above are the minimum used by the current frontend; the backend may return additional agreed metadata.
 
-`evaluation` is `null` when relevance judgments or an applicable evaluation are unavailable. If per-query metrics are provided, use `ndcgAt5`, `precisionAt5`, `recallAt5` and `f1At5`, each a number or `null` when undefined. Do not compute relevance metrics for arbitrary queries without applicable judgments. Confirm cutoff, judgment scope and metric semantics with the evaluation task before implementing this part of the API.
+`evaluation` is `null` when relevance judgments or an applicable evaluation are unavailable. For a future evaluation integration, proposed per-query metrics are `ndcgAt5`, `precisionAt5`, `recallAt5` and `f1At5`, each a number or `null` when undefined. The current backend always returns `null`. Do not compute relevance metrics for arbitrary queries without applicable judgments. Confirm cutoff, judgment scope and metric semantics with the evaluation task before implementing this part of the API.
 
 The shared Python `search` function can still accept a method internally: the backend orchestrates its two calls. Boolean retrieval remains in project scope but is not part of this comparison screen or endpoint contract. Add a development proxy or explicit CORS configuration when connecting separate servers.

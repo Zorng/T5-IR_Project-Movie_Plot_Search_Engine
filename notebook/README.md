@@ -2,6 +2,17 @@
 
 Use Jupyter notebooks for exploration, explanation, and reproducible experiments. Do not make the application depend on running a notebook.
 
+## Environment setup
+
+From the project root, create and install the shared package in the project environment:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -e '.[backend,dev,notebook]'
+```
+
+In VS Code, select the project’s `.venv/bin/python` as the Python interpreter and notebook kernel, then restart the kernel. The editable install makes `movie_search` available without manually adding `src` to `sys.path`. To check the current notebook kernel, run `import sys; print(sys.executable)`. Existing notebooks also require the input data and artifacts described below.
+
 ## Planned sequence
 
 1. [Data exploration](01_data_exploration.ipynb) inspects the source CSVs and reproduces the cleaned corpus. Follow the [data guide](../data/README.md#reproduce-the-preparation) to run it.
