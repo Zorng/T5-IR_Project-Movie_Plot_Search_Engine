@@ -35,6 +35,8 @@ def test_comparison_uses_both_methods_and_returns_record_fields(client):
     for method in ("tfidf", "bm25"):
         assert 0 < len(data[method]["hits"]) <= 3
         assert data[method]["evaluation"] is None
+        assert isinstance(data[method]["elapsed_ms"], (int, float))
+        assert data[method]["elapsed_ms"] >= 0
         hits = data[method]["hits"]
         assert all(isinstance(hit["score"], (int, float)) for hit in hits)
         assert all("keywords" in hit["movie"] and "character_names" in hit["movie"] for hit in hits)
@@ -152,6 +154,7 @@ def test_dense_result_uses_saved_index_and_leaves_lexical_search_working(tmp_pat
     with TestClient(app) as test_client:
         result = test_client.post("/api/search", json={"query": "space", "limit": 3}).json()
         assert result["dense"]["available"] is True
+        assert result["dense"]["elapsed_ms"] >= 0
         assert len(result["dense"]["hits"]) == 3
         assert all(hit["score"] == pytest.approx(1.0) for hit in result["dense"]["hits"])
         assert result["tfidf"]["hits"] and result["bm25"]["hits"]
@@ -160,7 +163,7 @@ def test_dense_result_uses_saved_index_and_leaves_lexical_search_working(tmp_pat
     monkeypatch.setattr(main, "load_dense", lambda *_: (_ for _ in ()).throw(ValueError("incompatible")))
     with TestClient(app) as test_client:
         result = test_client.post("/api/search", json={"query": "space"}).json()
-        assert result["dense"] == {"hits": [], "evaluation": None, "available": False}
+        assert result["dense"] == {"hits": [], "evaluation": None, "elapsed_ms": None, "available": False}
         assert result["tfidf"]["hits"] and result["bm25"]["hits"]
 
 
@@ -171,6 +174,7 @@ def test_dense_inference_failure_preserves_lexical_results(client):
     # An invalid index simulates a runtime error from the dense search path.
     result = client.post("/api/search", json={"query": "space"}).json()
     assert result["dense"]["available"] is False
+    assert result["dense"]["elapsed_ms"] is None
     assert result["dense"]["hits"] == []
     assert result["tfidf"]["hits"] and result["bm25"]["hits"]
 
@@ -193,3 +197,14 @@ def test_dense_artifact_must_match_lexical_corpus(tmp_path, monkeypatch):
     monkeypatch.setattr("movie_search.dense.MiniLMEncoder", FakeEncoder)
     with pytest.raises(ValueError, match="corpus fingerprint"):
         load_dense(str(dense_dir), build_index(records, corpus_id="fixture"))
+
+
+def test_retrieval_times_are_separate_per_method(client, monkeypatch):
+    from application.backend import main
+
+    ticks = iter([1.0, 1.002, 2.0, 2.007])
+    monkeypatch.setattr(main, "perf_counter", lambda: next(ticks))
+    result = client.post("/api/search", json={"query": "space"}).json()
+    assert result["tfidf"]["elapsed_ms"] == pytest.approx(2.0)
+    assert result["bm25"]["elapsed_ms"] == pytest.approx(7.0)
+    assert result["dense"]["elapsed_ms"] is None

@@ -16,9 +16,9 @@ export const fixtureRepository: MovieRepository = {
       return words.every((word) => text.includes(word))
     }).slice(0, limit).map((movie) => ({ movie, score: null }))
     return {
-      tfidf: { hits: [...hits], evaluation: null },
-      bm25: { hits: [...hits], evaluation: null, config: { ...bm25 } },
-      dense: { hits: [], evaluation: null, available: false },
+      tfidf: { hits: [...hits], evaluation: null, elapsed_ms: null },
+      bm25: { hits: [...hits], evaluation: null, elapsed_ms: null, config: { ...bm25 } },
+      dense: { hits: [], evaluation: null, elapsed_ms: null, available: false },
     }
   },
 }
