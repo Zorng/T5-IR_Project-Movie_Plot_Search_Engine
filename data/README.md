@@ -87,7 +87,7 @@ Example line (not a real query in the file):
 
 ### Relevance labels: `judgments/qrels.csv`
 
-Created after labeling; it does not exist yet. A header row `query_id,movie_id,relevance` followed by one row per judged pair.
+Created by the labeling task (1,055 judged pairs: 358 development, 697 final). Scope, coverage and agreement are in [`report.md`](judgments/report.md). A header row `query_id,movie_id,relevance` followed by one row per judged pair.
 
 | Column | Type | Meaning |
 | --- | --- | --- |

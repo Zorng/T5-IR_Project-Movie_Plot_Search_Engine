@@ -2,7 +2,7 @@
 
 This protocol fixes how queries are judged and how retrieval results are scored, so that Boolean, TF-IDF and BM25 (and any later method) are compared on the same evidence. It follows the Session 4 test-collection concepts: queries, documents and graded relevance judgments, scored with Precision, Recall, F1 and NDCG.
 
-Scope: query design, relevance judgments and the evaluation design. Producing the labels, implementing the metrics, running retrieval experiments and evaluating RAG answers are separate tasks. Nothing here is a judgment: no `qrels.csv` exists yet, and unjudged pairs are never filled with zeros.
+Scope: query design, relevance judgments and the evaluation design. Producing the labels, implementing the metrics, running retrieval experiments and evaluating RAG answers are separate tasks. The resulting judgments are in `qrels.csv`, and their scope, coverage and agreement are in [`report.md`](report.md). Unjudged pairs are never filled with zeros.
 
 File formats are in the [data guide](../README.md#evaluation-data). Judges are identified as `j1`–`j5`; the coordinator keeps the mapping to people outside the repository.
 
