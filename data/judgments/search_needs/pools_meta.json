@@ -1,0 +1,23 @@
+{
+  "corpus_sha256": "539af9deb95e0b1320a6d854302b516e6052fb20b15f629447b0567debd96657",
+  "created": "2026-12-21",
+  "depth": 15,
+  "queries_sha256": "f7d7de2e91370be5d1ed4ed299747a573b126620b6eb58f7de9763a15686ef13",
+  "random_n": 5,
+  "rules_sha256": "ac41a7ba1a05158fb5583d7f2e38ddcf90beb454840e278e56dd2f72393640f7",
+  "runs": {
+    "bm25": {
+      "path": "artifacts/runs/search_needs/bm25.csv",
+      "sha256": "f7020a68e51159208c4f28f8207ef06eb708ac68a8d55de6f2375bb503f2b79e"
+    },
+    "dense": {
+      "path": "artifacts/runs/search_needs/dense.csv",
+      "sha256": "b5e8d78e1de8d9c60433c29127ebe33dc2ea44edad87687b7213b544dfb03da0"
+    },
+    "tfidf": {
+      "path": "artifacts/runs/search_needs/tfidf.csv",
+      "sha256": "5157fa9af61d8c893c3ed8dabf120742292d0abd81c01cd7e7935f26de65c132"
+    }
+  },
+  "seed": 0
+}

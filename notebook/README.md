@@ -21,6 +21,7 @@ In VS Code, select the project’s `.venv/bin/python` as the Python interpreter 
 4. [Evaluation](04_evaluation.ipynb) compares TF-IDF, BM25 and dense retrieval on the frozen run files, shows the BM25 tuning on development queries, reports the final comparison with paired bootstrap intervals, evaluates Boolean retrieval as sets and records the error analysis. It needs the prepared corpus, the index build, the run files listed in its first cell and `data/judgments/qrels.csv`; it checks that the run files are the ones the final pools were built from.
 5. [Dense retrieval](05_dense_retrieval.ipynb) demonstrates the MiniLM sentence encoder, exact cosine ranking and example searches on the standalone dense artifact. Install the `dense` extra and prepare the dense build first.
 6. [RAG evaluation](06_rag_evaluation.ipynb) runs the shared BM25-grounded generation pipeline and reviews answer relevance, record support, citations and insufficient-evidence handling. Prepare the lexical index and configure the generator using the [RAG setup guide](../src/movie_search/README.md#rag-pipeline-issue-9).
+7. [Search needs](07_search_needs_evaluation.ipynb) compares TF-IDF, BM25 and dense retrieval on title, character, actor and company needs (q25–q40, issue #25), per need type, with labels from the rules and reviews in `data/judgments/search_needs/`. It needs the runs in `artifacts/runs/search_needs/`; the commands are in its first cell.
 
 Import reusable code from [movie_search](../src/movie_search/README.md) so the notebooks and application use the same functions.
 

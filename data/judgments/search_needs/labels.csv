@@ -1,0 +1,500 @@
+query_id,movie_id,rule_grade,rule_reason
+q25,102382,3,title contains spiderman
+q25,11918,0,title does not contain the name
+q25,13053,0,title does not contain the name
+q25,1930,3,title contains spiderman
+q25,1979,0,title does not contain the name
+q25,2043,0,title does not contain the name
+q25,24428,0,title does not contain the name
+q25,347126,0,title does not contain the name
+q25,360188,0,title does not contain the name
+q25,38055,0,title does not contain the name
+q25,45132,0,title does not contain the name
+q25,48217,0,title does not contain the name
+q25,540,0,title does not contain the name
+q25,557,3,title contains spiderman
+q25,558,3,title contains spiderman
+q25,559,3,title contains spiderman
+q25,6488,0,title does not contain the name
+q25,8869,0,title does not contain the name
+q25,9613,0,title does not contain the name
+q25,9824,0,title does not contain the name
+q26,10179,0,title does not contain the name
+q26,10253,0,title does not contain the name
+q26,10521,0,title does not contain the name
+q26,11,3,title contains star wars
+q26,11831,0,title does not contain the name
+q26,1495,0,title does not contain the name
+q26,1639,0,title does not contain the name
+q26,168259,0,title does not contain the name
+q26,1777,0,title does not contain the name
+q26,1891,0,title does not contain the name
+q26,1892,0,title does not contain the name
+q26,1893,3,title contains star wars
+q26,1894,3,title contains star wars
+q26,1895,3,title contains star wars
+q26,205126,0,title does not contain the name
+q26,22007,0,title does not contain the name
+q26,256924,0,title does not contain the name
+q26,3089,0,title does not contain the name
+q26,319910,0,title does not contain the name
+q26,333355,3,title contains star wars
+q26,37532,0,title does not contain the name
+q26,39437,0,title does not contain the name
+q26,40658,0,title does not contain the name
+q26,46738,0,title does not contain the name
+q26,67911,0,title does not contain the name
+q26,80274,0,title does not contain the name
+q26,860,0,title does not contain the name
+q26,9075,0,title does not contain the name
+q26,926,0,title does not contain the name
+q26,9823,0,title does not contain the name
+q27,10140,0,title does not contain the name
+q27,11219,0,title does not contain the name
+q27,1271,0,title does not contain the name
+q27,13967,0,title does not contain the name
+q27,1585,0,title does not contain the name
+q27,181533,0,title does not contain the name
+q27,1988,0,title does not contain the name
+q27,205775,0,title does not contain the name
+q27,22256,0,title does not contain the name
+q27,239571,0,title does not contain the name
+q27,24940,0,title does not contain the name
+q27,25941,0,title does not contain the name
+q27,2639,0,title does not contain the name
+q27,272726,0,title does not contain the name
+q27,2757,0,title does not contain the name
+q27,298,0,title does not contain the name
+q27,371085,0,title does not contain the name
+q27,38319,0,title does not contain the name
+q27,61337,0,title does not contain the name
+q27,671,3,title contains harry potter
+q27,672,3,title contains harry potter
+q27,673,3,title contains harry potter
+q27,674,3,title contains harry potter
+q27,675,3,title contains harry potter
+q27,767,3,title contains harry potter
+q27,8874,0,title does not contain the name
+q27,9449,0,title does not contain the name
+q27,9760,0,title does not contain the name
+q28,127585,3,title contains xmen
+q28,158852,0,title does not contain the name
+q28,1883,0,title does not contain the name
+q28,188652,0,title does not contain the name
+q28,2080,3,title contains xmen
+q28,246655,3,title contains xmen
+q28,36657,3,title contains xmen
+q28,36658,0,title does not contain the name
+q28,36668,3,title contains xmen
+q28,4174,0,title does not contain the name
+q28,49538,3,title contains xmen
+q28,57214,0,title does not contain the name
+q28,601,0,title does not contain the name
+q28,7451,0,title does not contain the name
+q28,76170,0,title does not contain the name
+q28,846,0,title does not contain the name
+q28,85350,0,title does not contain the name
+q28,860,0,title does not contain the name
+q28,8836,0,title does not contain the name
+q28,9600,0,title does not contain the name
+q29,11308,0,no credited character matches
+q29,11699,0,no credited character matches
+q29,12770,0,no credited character matches
+q29,13363,0,no credited character matches
+q29,1571,3,credited as 'John McClane'
+q29,1572,3,credited as 'John McClane'
+q29,1573,3,credited as 'John McClane'
+q29,206296,0,no credited character matches
+q29,22971,0,no credited character matches
+q29,2669,0,no credited character matches
+q29,27023,0,no credited character matches
+q29,308467,0,no credited character matches
+q29,30973,0,no credited character matches
+q29,33,0,no credited character matches
+q29,37080,0,no credited character matches
+q29,38665,0,no credited character matches
+q29,39053,0,no credited character matches
+q29,40805,0,no credited character matches
+q29,47964,3,credited as 'John McClane'
+q29,492,0,no credited character matches
+q29,49529,0,no credited character matches
+q29,497,0,no credited character matches
+q29,562,3,credited as 'John McClane'
+q29,57294,0,no credited character matches
+q29,58,0,no credited character matches
+q29,5915,0,no credited character matches
+q29,676,0,no credited character matches
+q29,68412,0,no credited character matches
+q29,72105,0,no credited character matches
+q29,73567,0,no credited character matches
+q29,860,0,no credited character matches
+q29,861,review,credited label 'Bob McClane' shares the surname
+q29,9533,review,credited label 'Reba McClane' shares the surname
+q30,10132,0,no credited character matches
+q30,10955,review,credited label 'Tom Ripley' shares the surname
+q30,10998,0,no credited character matches
+q30,11260,0,no credited character matches
+q30,11382,0,no credited character matches
+q30,12120,0,no credited character matches
+q30,1213,review,credited label 'Tom Ripley' shares the surname
+q30,122917,0,no credited character matches
+q30,12658,0,no credited character matches
+q30,1389,review,credited label 'Richard Ripley' shares the surname
+q30,16769,0,no credited character matches
+q30,18615,0,no credited character matches
+q30,2001,0,no credited character matches
+q30,215924,0,no credited character matches
+q30,219,0,no credited character matches
+q30,2395,0,no credited character matches
+q30,335874,0,no credited character matches
+q30,348,3,credited as 'Ellen Ripley'
+q30,4816,0,no credited character matches
+q30,4960,0,no credited character matches
+q30,51384,0,no credited character matches
+q30,580,0,no credited character matches
+q30,60422,0,no credited character matches
+q30,679,3,credited as 'Lieutenant Ellen Ripley'
+q30,8077,review,credited label 'Ripley' shares the surname
+q30,8078,review,credited label 'Ripley' shares the surname; credited label 'Young Ripley' shares the surname
+q30,81836,0,no credited character matches
+q30,8835,0,no credited character matches
+q30,9087,0,no credited character matches
+q30,9566,0,no credited character matches
+q30,9697,0,no credited character matches
+q30,9762,0,no credited character matches
+q31,10316,0,no credited character matches
+q31,10461,0,no credited character matches
+q31,107315,0,no credited character matches
+q31,11478,review,credited label 'Detective Sparrow' shares the surname
+q31,12403,0,no credited character matches
+q31,141,review,credited label 'Roberty Sparrow / Grandma Death' shares the surname
+q31,153,0,no credited character matches
+q31,15511,0,no credited character matches
+q31,16205,0,no credited character matches
+q31,17113,0,no credited character matches
+q31,1729,review,credited label 'Golden Sparrow / Chinatown Girl' shares the surname
+q31,1865,3,credited as 'Captain Jack Sparrow'
+q31,18808,0,no credited character matches
+q31,22,3,credited as 'Captain Jack Sparrow'
+q31,285,3,credited as 'Captain Jack Sparrow'
+q31,292481,0,no credited character matches
+q31,35032,0,no credited character matches
+q31,3594,review,credited label 'Walter Sparrow / Fingerling' shares the surname; credited label 'Agatha Sparrow / Fabrizia' shares the surname; credited label 'Robin Sparrow' shares the surname
+q31,44113,0,no credited character matches
+q31,45324,0,no credited character matches
+q31,58,3,credited as 'Captain Jack Sparrow'
+q31,63574,review,credited label 'G.G. Sparrow' shares the surname; credited label 'Bernard Sparrow' shares the surname
+q31,6950,0,no credited character matches
+q31,71805,0,no credited character matches
+q31,72197,0,no credited character matches
+q31,75612,0,no credited character matches
+q31,84355,0,no credited character matches
+q31,8967,0,no credited character matches
+q31,8981,0,no credited character matches
+q31,9012,0,no credited character matches
+q31,9869,0,no credited character matches
+q31,9982,0,no credited character matches
+q32,112456,0,no credited character matches
+q32,137106,review,credited label 'Batman / Bruce Wayne (voice)' contains the name
+q32,13983,0,no credited character matches
+q32,142061,3,credited as 'Batman / Bruce Wayne'
+q32,155,3,credited as 'Bruce Wayne'
+q32,1724,0,no credited character matches
+q32,17708,0,no credited character matches
+q32,1927,0,no credited character matches
+q32,1961,0,no credited character matches
+q32,209112,3,credited as 'Bruce Wayne / Batman'
+q32,24066,review,credited label 'Wayne Wayne Wayne Jr.' shares the surname
+q32,24363,0,no credited character matches
+q32,243940,0,no credited character matches
+q32,25636,review,credited label 'Wayne' shares the surname
+q32,2661,3,credited as 'Batman / Bruce Wayne'
+q32,268,3,credited as 'Bruce Wayne/Batman'
+q32,272,3,credited as 'Bruce Wayne / Batman'
+q32,291362,0,no credited character matches
+q32,310,0,no credited character matches
+q32,33870,0,no credited character matches
+q32,35944,review,credited label 'Wayne Wayne' shares the surname
+q32,364,3,credited as 'Bruce Wayne/Batman'
+q32,414,3,credited as 'Bruce Wayne / Batman'
+q32,415,3,credited as 'Bruce Wayne / Batman'
+q32,49026,3,credited as 'Bruce Wayne / Batman'
+q32,8872,review,credited label 'Wayne Campbell' shares the surname
+q32,9273,0,no credited character matches
+q33,10117,0,no credited actor matches
+q33,10153,3,credited as 'Samuel L. Jackson'
+q33,10279,0,no credited actor matches
+q33,10782,3,credited as 'Samuel L. Jackson'
+q33,10858,0,no credited actor matches
+q33,109410,0,no credited actor matches
+q33,11545,0,no credited actor matches
+q33,11679,3,credited as 'Samuel L. Jackson'
+q33,13074,3,credited as 'Samuel L. Jackson'
+q33,14655,3,credited as 'Samuel L. Jackson'
+q33,16072,0,no credited actor matches
+q33,1874,0,no credited actor matches
+q33,239566,0,no credited actor matches
+q33,25208,3,credited as 'Samuel L. Jackson'
+q33,273248,3,credited as 'Samuel L. Jackson'
+q33,27569,0,no credited actor matches
+q33,285,0,no credited actor matches
+q33,326,3,credited as 'Samuel L. Jackson'
+q33,36739,3,credited as 'Samuel L. Jackson'
+q33,36955,0,no credited actor matches
+q33,37080,3,credited as 'Samuel L. Jackson'
+q33,38428,0,no credited actor matches
+q33,41283,0,no credited actor matches
+q33,4512,0,no credited actor matches
+q33,59861,0,no credited actor matches
+q33,68812,0,no credited actor matches
+q33,7214,3,credited as 'Samuel L. Jackson'
+q33,77174,0,no credited actor matches
+q33,77950,3,credited as 'Samuel L. Jackson'
+q33,783,0,no credited actor matches
+q33,7874,3,credited as 'Samuel L. Jackson'
+q33,8487,0,no credited actor matches
+q33,9074,3,credited as 'Samuel L. Jackson'
+q33,9516,3,credited as 'Samuel L. Jackson'
+q33,9644,3,credited as 'Samuel L. Jackson'
+q34,10052,0,no credited actor matches
+q34,10197,3,credited as 'Penélope Cruz'
+q34,109091,3,credited as 'Penélope Cruz'
+q34,11560,0,no credited actor matches
+q34,1266,0,no credited actor matches
+q34,13501,3,credited as 'Penélope Cruz'
+q34,13768,0,no credited actor matches
+q34,1424,0,no credited actor matches
+q34,14629,3,credited as 'Penélope Cruz'
+q34,14844,0,no credited actor matches
+q34,1722,3,credited as 'Penélope Cruz'
+q34,18240,0,no credited actor matches
+q34,1903,3,credited as 'Penélope Cruz'
+q34,19585,3,credited as 'Penélope Cruz'
+q34,1969,3,credited as 'Penélope Cruz'
+q34,206412,0,no credited actor matches
+q34,21355,3,credited as 'Penélope Cruz'
+q34,219,3,credited as 'Penélope Cruz'
+q34,22908,0,no credited actor matches
+q34,24356,3,credited as 'Penélope Cruz'
+q34,25312,0,no credited actor matches
+q34,39141,0,no credited actor matches
+q34,41479,0,no credited actor matches
+q34,4970,3,credited as 'Penélope Cruz'
+q34,5038,3,credited as 'Penélope Cruz'
+q34,577,0,no credited actor matches
+q34,62835,0,no credited actor matches
+q34,63020,0,no credited actor matches
+q34,68,0,no credited actor matches
+q34,7364,3,credited as 'Penélope Cruz'
+q34,81836,3,credited as 'Penélope Cruz'
+q34,87826,0,no credited actor matches
+q34,8818,0,no credited actor matches
+q34,8835,0,no credited actor matches
+q34,9702,0,no credited actor matches
+q35,10067,3,credited as 'Robert Downey Jr.'
+q35,10425,0,no credited actor matches
+q35,10678,0,no credited actor matches
+q35,12658,0,no credited actor matches
+q35,13121,0,no credited actor matches
+q35,17332,3,credited as 'Robert Downey Jr.'
+q35,182291,0,no credited actor matches
+q35,18615,3,credited as 'Robert Downey Jr.'
+q35,1909,0,no credited actor matches
+q35,1949,3,credited as 'Robert Downey Jr.'
+q35,1950,3,credited as 'Robert Downey Jr.'
+q35,203,0,no credited actor matches
+q35,205587,3,credited as 'Robert Downey Jr.'
+q35,231,0,no credited actor matches
+q35,28902,3,credited as 'Robert Downey Jr.'
+q35,30141,3,credited as 'Robert Downey Jr.'
+q35,3050,0,no credited actor matches
+q35,32456,3,credited as 'Robert Downey Jr.'
+q35,3509,3,credited as 'Robert Downey Jr.'
+q35,38153,0,no credited actor matches
+q35,38717,0,no credited actor matches
+q35,408429,0,no credited actor matches
+q35,41283,0,no credited actor matches
+q35,41733,3,credited as 'Robert Downey Jr.'
+q35,42151,0,no credited actor matches
+q35,4970,3,credited as 'Robert Downey Jr.'
+q35,503,0,no credited actor matches
+q35,5236,3,credited as 'Robert Downey Jr.'
+q35,58574,3,credited as 'Robert Downey Jr.'
+q35,7859,0,no credited actor matches
+q35,860,0,no credited actor matches
+q35,881,0,no credited actor matches
+q35,9089,3,credited as 'Robert Downey Jr.'
+q35,9304,0,no credited actor matches
+q35,9918,0,no credited actor matches
+q36,10366,3,credited as 'Jean-Claude Van Damme'
+q36,10413,3,credited as 'Jean-Claude Van Damme'
+q36,10861,3,credited as 'Jean-Claude Van Damme'
+q36,11452,0,no credited actor matches
+q36,11667,3,credited as 'Jean-Claude Van Damme'
+q36,11679,0,no credited actor matches
+q36,11690,3,credited as 'Jean-Claude Van Damme'
+q36,14652,0,no credited actor matches
+q36,146631,3,credited as 'Jean-Claude Van Damme'
+q36,16241,0,no credited actor matches
+q36,16991,0,no credited actor matches
+q36,1724,0,no credited actor matches
+q36,1909,0,no credited actor matches
+q36,1927,0,no credited actor matches
+q36,256687,3,credited as 'Jean-Claude Van Damme'
+q36,2577,0,no credited actor matches
+q36,270487,0,no credited actor matches
+q36,308529,3,credited as 'Jean-Claude Van Damme'
+q36,321741,0,no credited actor matches
+q36,323677,0,no credited actor matches
+q36,326284,3,credited as 'Jean-Claude Van Damme'
+q36,37498,3,credited as 'Jean-Claude Van Damme'
+q36,40505,0,no credited actor matches
+q36,549,0,no credited actor matches
+q36,82675,0,no credited actor matches
+q36,8681,0,no credited actor matches
+q36,8831,3,credited as 'Jean-Claude Van Damme'
+q36,9045,0,no credited actor matches
+q36,943,0,no credited actor matches
+q36,9593,0,no credited actor matches
+q36,9594,3,credited as 'Jean-Claude Van Damme'
+q36,9615,0,no credited actor matches
+q37,10054,0,no credited company matches
+q37,10193,3,credited as 'Pixar Animation Studios'
+q37,10577,0,no credited company matches
+q37,105864,3,credited as 'Pixar Animation Studios'
+q37,10681,3,credited as 'Pixar Animation Studios'
+q37,11918,0,no credited company matches
+q37,12,3,credited as 'Pixar Animation Studios'
+q37,12279,0,no credited company matches
+q37,14043,0,no credited company matches
+q37,14160,3,credited as 'Pixar Animation Studios'
+q37,147767,0,no credited company matches
+q37,1497,0,no credited company matches
+q37,150540,3,credited as 'Pixar Animation Studios'
+q37,16577,0,no credited company matches
+q37,17710,0,no credited company matches
+q37,1894,0,no credited company matches
+q37,2062,3,credited as 'Pixar Animation Studios'
+q37,219716,0,no credited company matches
+q37,257344,0,no credited company matches
+q37,260947,0,no credited company matches
+q37,308531,0,no credited company matches
+q37,36668,0,no credited company matches
+q37,473,0,no credited company matches
+q37,49013,3,credited as 'Pixar Animation Studios'
+q37,51942,0,no credited company matches
+q37,585,3,credited as 'Pixar Animation Studios'
+q37,62177,3,credited as 'Pixar Animation Studios'
+q37,62211,3,credited as 'Pixar Animation Studios'
+q37,6795,0,no credited company matches
+q37,80215,0,no credited company matches
+q37,808,0,no credited company matches
+q37,862,3,credited as 'Pixar Animation Studios'
+q37,863,3,credited as 'Pixar Animation Studios'
+q37,9487,3,credited as 'Pixar Animation Studios'
+q37,9806,3,credited as 'Pixar Animation Studios'
+q38,100402,3,credited as 'Marvel Studios'
+q38,10195,3,credited as 'Marvel Studios'
+q38,102899,3,credited as 'Marvel Studios'
+q38,118340,3,credited as 'Marvel Studios'
+q38,11866,0,no credited company matches
+q38,11918,0,no credited company matches
+q38,166424,3,credited as 'Marvel Entertainment'
+q38,1724,3,credited as 'Marvel Studios'
+q38,1726,3,credited as 'Marvel Studios'
+q38,1771,3,credited as 'Marvel Studios'
+q38,1927,3,credited as 'Marvel Enterprises'
+q38,1979,3,credited as 'Marvel Enterprises'
+q38,24428,3,credited as 'Marvel Studios'
+q38,246655,3,credited as 'Marvel Entertainment'
+q38,250902,0,no credited company matches
+q38,271110,3,credited as 'Marvel Studios'
+q38,284293,0,no credited company matches
+q38,29912,0,no credited company matches
+q38,36657,3,credited as 'Marvel Enterprises'
+q38,36658,3,credited as 'Marvel Enterprises'
+q38,45132,0,no credited company matches
+q38,47933,0,no credited company matches
+q38,557,3,credited as 'Marvel Enterprises'
+q38,559,3,credited as 'Marvel Enterprises'
+q38,62838,0,no credited company matches
+q38,71676,3,credited as 'Marvel Entertainment'
+q38,7220,3,credited as 'Marvel Enterprises'
+q38,76170,3,credited as 'Marvel Entertainment'
+q38,76338,3,credited as 'Marvel Studios'
+q38,818,0,no credited company matches
+q38,86304,0,no credited company matches
+q38,9824,0,no credited company matches
+q38,99861,3,credited as 'Marvel Studios'
+q39,10072,0,no credited company matches
+q39,10131,0,no credited company matches
+q39,10490,0,no credited company matches
+q39,10501,3,credited as 'DreamWorks SKG'
+q39,10555,3,credited as 'DreamWorks SKG'
+q39,10569,3,credited as 'DreamWorks SKG'
+q39,10681,0,no credited company matches
+q39,108346,0,no credited company matches
+q39,11635,3,credited as 'DreamWorks SKG'
+q39,13448,0,no credited company matches
+q39,140300,3,credited as 'DreamWorks Animation'
+q39,206412,0,no credited company matches
+q39,2100,3,credited as 'DreamWorks SKG'
+q39,2114,0,no credited company matches
+q39,21311,0,no credited company matches
+q39,227719,0,no credited company matches
+q39,24869,0,no credited company matches
+q39,28902,3,credited as 'DreamWorks SKG'
+q39,323270,0,no credited company matches
+q39,35688,0,no credited company matches
+q39,3877,3,credited as 'DreamWorks SKG'
+q39,43942,0,no credited company matches
+q39,47686,0,no credited company matches
+q39,69668,0,no credited company matches
+q39,7443,3,credited as 'DreamWorks SKG'
+q39,77950,3,credited as 'DreamWorks Animation'
+q39,79940,0,no credited company matches
+q39,808,3,credited as 'DreamWorks SKG'
+q39,809,3,credited as 'DreamWorks SKG'
+q39,810,3,credited as 'DreamWorks SKG'
+q39,8916,3,credited as 'DreamWorks SKG'
+q39,9023,3,credited as 'DreamWorks SKG'
+q39,9027,0,no credited company matches
+q39,9310,0,no credited company matches
+q39,953,3,credited as 'DreamWorks SKG'
+q39,9837,3,credited as 'DreamWorks SKG'
+q40,10315,3,credited as 'Twentieth Century Fox Film Corporation'
+q40,10724,0,no credited company matches
+q40,109443,0,no credited company matches
+q40,112430,0,no credited company matches
+q40,11342,0,no credited company matches
+q40,120467,0,no credited company matches
+q40,12279,0,no credited company matches
+q40,13027,0,no credited company matches
+q40,137113,0,no credited company matches
+q40,158015,review,company '20th Century Fox Russia' shares the name
+q40,16911,0,no credited company matches
+q40,17134,review,company '20th Century Fox Home Entertainment' shares the name
+q40,18254,0,no credited company matches
+q40,1832,0,no credited company matches
+q40,193893,3,credited as 'Twentieth Century Fox Film Corporation'
+q40,22215,0,no credited company matches
+q40,25462,0,no credited company matches
+q40,2636,0,no credited company matches
+q40,271331,0,no credited company matches
+q40,294550,0,no credited company matches
+q40,328307,0,no credited company matches
+q40,37799,0,no credited company matches
+q40,40805,0,no credited company matches
+q40,40880,0,no credited company matches
+q40,55616,0,no credited company matches
+q40,57943,0,no credited company matches
+q40,606,0,no credited company matches
+q40,67911,0,no credited company matches
+q40,691,0,no credited company matches
+q40,7278,0,no credited company matches
+q40,8011,0,no credited company matches
+q40,824,3,credited as 'Twentieth Century Fox Film Corporation'
+q40,8699,0,no credited company matches
+q40,91076,0,no credited company matches
+q40,9277,0,no credited company matches
+q40,9489,0,no credited company matches
