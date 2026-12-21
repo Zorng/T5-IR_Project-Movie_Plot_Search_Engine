@@ -33,6 +33,9 @@ _notes/
 /data/processed/**
 !/data/processed/**/
 !/data/processed/**/.gitkeep
+# Judging sheets contain corpus text; commit only the recorded judgments
+/data/judgments/sheets/
+
 /artifacts/**
 !/artifacts/**/
 !/artifacts/**/README.md

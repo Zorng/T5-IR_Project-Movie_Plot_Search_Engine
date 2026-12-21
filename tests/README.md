@@ -23,6 +23,8 @@ python -m pytest tests/test_dense.py
 
 These checks use deterministic vectors and require no downloaded model or full corpus.
 
+The RAG tests use the shared movie fixture and a stub generator. Run `python -m pytest tests/test_rag.py` after installing the development extra. They check real BM25 context selection, validated citations, empty evidence, model abstention and generation failures without network calls.
+
 ## Shared movie fixture
 
 [`data/fixtures/movies.jsonl`](../data/fixtures/movies.jsonl) contains 15 fictional processed movie records for development and small correctness checks. Load each line as JSON; `movie_id` is a string. The fixture includes repeated terms, overlapping topics, `cat` versus `catalog`, empty metadata, null values, and IDs that illustrate lexicographic ordering. It is not the Kaggle corpus or a set of relevance judgments. Add test-specific fixtures when a case needs different data.

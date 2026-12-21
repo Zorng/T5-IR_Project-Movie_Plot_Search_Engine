@@ -14,7 +14,7 @@ npm run dev
 
 Open the URL printed by Vite. In development, `/api` requests are proxied to `http://127.0.0.1:8000`, where the backend must be running. `npm run preview` uses the same proxy. For production, the Netlify build creates an `/api` proxy to the configured Render service.
 
-For frontend validation, run `npm run lint` and `npm run build`.
+For frontend validation, run `npm run test`, `npm run lint` and `npm run build`.
 
 ## Repository
 
@@ -29,3 +29,7 @@ Commit these files to the branch selected by Netlify. A normal local `npm run bu
 ## Posters
 
 Result rows and movie details fetch poster URLs through the backend. Configure `TMDB_READ_ACCESS_TOKEN` on the backend as described in the [backend guide](../backend/README.md); the browser loads available images directly from TMDB. Missing posters and lookup failures show a placeholder. Fixture preview uses placeholders.
+
+## Movie answers
+
+Select **Ask** above the shared search bar to send a question and the current BM25 settings to `POST /api/answers`. It shows a loading state, a sourced answer or an insufficient-evidence/error message. Select a cited movie to open its details. Configure the generation service in the [backend guide](../backend/README.md#movie-answers-rag); fixture preview reports that answers are unavailable.

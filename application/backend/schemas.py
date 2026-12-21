@@ -2,6 +2,8 @@
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from movie_search.rag import MAX_QUERY_LENGTH
+
 
 class Bm25Config(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
@@ -15,6 +17,13 @@ class SearchRequest(BaseModel):
 
     query: str
     limit: int = Field(default=10, gt=0, le=100, strict=True)
+    bm25: Bm25Config = Field(default_factory=Bm25Config)
+
+
+class AnswerRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    question: str = Field(min_length=1, max_length=MAX_QUERY_LENGTH)
     bm25: Bm25Config = Field(default_factory=Bm25Config)
 
 
@@ -41,6 +50,7 @@ class SearchHit(BaseModel):
 class MethodResult(BaseModel):
     hits: list[SearchHit]
     evaluation: None = None
+    elapsed_ms: float | None = Field(default=None, ge=0)
 
 
 class Bm25Result(MethodResult):
@@ -55,3 +65,16 @@ class ComparisonResponse(BaseModel):
     tfidf: MethodResult
     bm25: Bm25Result
     dense: DenseResult
+
+
+class AnswerSource(BaseModel):
+    rank: int
+    score: float
+    movie: Movie
+
+
+class AnswerResponse(BaseModel):
+    answer: str
+    insufficient_evidence: bool
+    citation_ids: list[str]
+    sources: list[AnswerSource]

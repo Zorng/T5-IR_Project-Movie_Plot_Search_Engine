@@ -1,0 +1,14 @@
+{"query_id": "q11", "boolean_query": "(spy OR spies OR espionage OR agent OR agents OR cia OR kgb OR mi6) AND (undercover OR covert OR secret OR mission OR infiltrate OR infiltrates)"}
+{"query_id": "q12", "boolean_query": "(soldier OR soldiers OR army OR troops OR platoon OR battalion OR regiment OR squad OR combat) AND ((world AND war AND (ii OR two)) OR wwii OR nazi OR nazis OR hitler OR normandy OR 1939 OR 1940 OR 1941 OR 1942 OR 1943 OR 1944 OR 1945)"}
+{"query_id": "q13", "boolean_query": "(prison OR prisons OR prisoner OR prisoners OR inmate OR inmates OR jail OR penitentiary) AND (escape OR escapes OR escaped OR escaping OR breakout)"}
+{"query_id": "q14", "boolean_query": "heist OR heists OR ((robbery OR robberies OR robbers OR rob OR thieves) AND (bank OR casino OR vault OR museum OR crew OR team OR gang))"}
+{"query_id": "q15", "boolean_query": "zombie OR zombies OR undead OR (infected AND (outbreak OR epidemic OR pandemic OR virus OR apocalypse))"}
+{"query_id": "q16", "boolean_query": "(lawyer OR lawyers OR attorney OR attorneys OR counsel OR defender) AND (trial OR court OR courtroom OR jury)"}
+{"query_id": "q17", "boolean_query": "(championship OR championships OR champion OR tournament OR olympics OR olympic OR finals) AND (athlete OR athletes OR team OR boxer OR fighter OR player OR coach OR underdog OR training)"}
+{"query_id": "q18", "boolean_query": "superhero OR superheroes OR superpower OR superpowers OR (powers AND (hero OR heroes OR costume OR costumed OR vigilante))"}
+{"query_id": "q19", "boolean_query": "(dystopia OR dystopian OR totalitarian OR authoritarian OR dictatorship OR surveillance OR regime) AND (future OR futuristic OR society OR government)"}
+{"query_id": "q20", "boolean_query": "(throne OR kingdom OR kingdoms OR king OR kings OR knight OR knights OR medieval) AND (war OR wars OR battle OR battles OR army OR armies OR siege OR conquest OR rebellion)"}
+{"query_id": "q21", "boolean_query": "(wedding OR weddings) AND (chaos OR disaster OR wrong OR crasher OR crashers OR complications OR sabotage OR ruin OR ruined OR mishap OR mishaps OR fiasco)"}
+{"query_id": "q22", "boolean_query": "(musician OR musicians OR singer OR singers OR band OR rapper OR guitarist OR songwriter) AND (fame OR famous OR stardom OR star OR success OR career OR contract)"}
+{"query_id": "q23", "boolean_query": "(ghost OR ghosts OR haunted OR haunting OR spirit OR spirits OR poltergeist OR supernatural OR demon) AND (house OR home OR family OR mansion)"}
+{"query_id": "q24", "boolean_query": "(chef OR chefs OR cook OR cooks OR cooking OR culinary) AND (restaurant OR restaurants OR kitchen OR cuisine OR food)"}

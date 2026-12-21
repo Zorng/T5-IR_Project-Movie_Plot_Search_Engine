@@ -5,14 +5,17 @@ import logging
 import os
 from pathlib import Path
 from threading import Lock
+from time import perf_counter
 
 from fastapi import FastAPI, HTTPException, Request
 
+from movie_search.rag import ChatGenerator, GenerationError, GenerationUnavailable, answer_question
 from movie_search.search import search
 from movie_search.storage import load_index
 
 from .posters import poster_url
-from .schemas import Bm25Result, ComparisonResponse, DenseResult, MethodResult, Movie, SearchHit, SearchRequest
+from .schemas import (AnswerRequest, AnswerResponse, AnswerSource, Bm25Result, ComparisonResponse,
+                      DenseResult, MethodResult, Movie, SearchHit, SearchRequest)
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +52,13 @@ async def lifespan(app: FastAPI):
             logger.exception("Could not load the configured dense index or model")
     elif not dense_dir:
         logger.info("MOVIE_SEARCH_DENSE_INDEX_DIR is not set; dense search is unavailable")
+    try:
+        app.state.rag_generator = ChatGenerator.from_environment()
+    except GenerationUnavailable:
+        logger.warning("Movie answer generation is not configured correctly")
+        app.state.rag_generator = None
     yield
+    app.state.rag_generator = None
     app.state.index = None
     app.state.dense_index = None
 
@@ -74,15 +83,40 @@ def movie_poster(movie_id: str, request: Request):
     return {"poster_url": poster_url(movie_id)}
 
 
+@app.post("/api/answers", response_model=AnswerResponse)
+def movie_answer(payload: AnswerRequest, request: Request):
+    index = request.app.state.index
+    if index is None:
+        raise HTTPException(status_code=503, detail="Search index unavailable")
+    try:
+        result = answer_question(payload.question, index, request.app.state.rag_generator,
+                                 k1=payload.bm25.k1, b=payload.bm25.b)
+    except GenerationUnavailable:
+        raise HTTPException(status_code=503, detail="Movie answers are unavailable. Configure the generation service.")
+    except GenerationError:
+        logger.warning("Movie answer generation failed")
+        raise HTTPException(status_code=502, detail="Movie answer generation failed. Please try again later.")
+    return AnswerResponse(
+        answer=result.answer, insufficient_evidence=result.insufficient_evidence,
+        citation_ids=result.citation_ids,
+        sources=[AnswerSource(rank=source.rank, score=source.score,
+                              movie=Movie.model_validate(source.movie)) for source in result.sources],
+    )
+
+
 @app.post("/api/search", response_model=ComparisonResponse)
 def compare_search(payload: SearchRequest, request: Request):
     index = request.app.state.index
     if index is None:
         raise HTTPException(status_code=503, detail="Search index unavailable")
 
-    def make_hits(method: str) -> list[SearchHit]:
-        results = search(payload.query, method, payload.limit, index,
+    def timed_search(method: str, search_index):
+        started = perf_counter()
+        results = search(payload.query, method, payload.limit, search_index,
                          k1=payload.bm25.k1, b=payload.bm25.b)
+        return results, (perf_counter() - started) * 1000
+
+    def make_hits(results) -> list[SearchHit]:
         return [SearchHit(movie=Movie.model_validate(index.records[row["movie_id"]]),
                           score=row["score"]) for row in results]
 
@@ -92,17 +126,17 @@ def compare_search(payload: SearchRequest, request: Request):
         try:
             # The encoder is shared across requests; serialize its use.
             with request.app.state.dense_lock:
-                dense_rows = search(payload.query, "dense", payload.limit, dense_index)
+                dense_rows, dense_elapsed_ms = timed_search("dense", dense_index)
             dense_result = DenseResult(
-                hits=[SearchHit(movie=Movie.model_validate(index.records[row["movie_id"]]),
-                                score=row["score"]) for row in dense_rows],
-                available=True,
+                hits=make_hits(dense_rows), elapsed_ms=dense_elapsed_ms, available=True,
             )
         except Exception:
             logger.exception("Dense search failed")
 
+    tfidf_rows, tfidf_elapsed_ms = timed_search("tfidf", index)
+    bm25_rows, bm25_elapsed_ms = timed_search("bm25", index)
     return ComparisonResponse(
-        tfidf=MethodResult(hits=make_hits("tfidf")),
-        bm25=Bm25Result(hits=make_hits("bm25"), config=payload.bm25),
+        tfidf=MethodResult(hits=make_hits(tfidf_rows), elapsed_ms=tfidf_elapsed_ms),
+        bm25=Bm25Result(hits=make_hits(bm25_rows), elapsed_ms=bm25_elapsed_ms, config=payload.bm25),
         dense=dense_result,
     )

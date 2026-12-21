@@ -69,3 +69,22 @@ Replace the placeholders with actual directory names. The model and both indexes
 The Render dense preparation command builds vectors from the validated lexical records and caches the pinned model under `HF_HOME`. Its first build needs network access and substantially more storage, memory and CPU than lexical search. The dense build and service must be verified on the actual Render instance; if resources are insufficient, use the lexical-only build command (`pip install -e '.[backend,deployment]' && python scripts/prepare_deployment_index.py`) and unset `MOVIE_SEARCH_DENSE_INDEX_DIR`. The app will show Dense as unavailable. Do not commit the model cache or generated indexes.
 
 A local macOS test on the 4,799-movie corpus built 7.37 MB of vectors in about 63 seconds including the first model download; the build process peaked at approximately 1.04 GB RSS. A subsequent local test started the API in 2.79 seconds and served two example searches in 0.063 and 0.011 seconds. These are illustrative measurements from one machine, not Render benchmarks; test the selected Render instance before relying on deployment.
+
+## Movie answers (RAG)
+
+`POST /api/answers` uses the existing lexical index and the shared BM25-based RAG pipeline. Configure a separate JSON-schema-capable chat-completions service before starting FastAPI:
+
+```sh
+export MOVIE_RAG_API_URL="http://127.0.0.1:8080/v1/chat/completions"
+export MOVIE_RAG_MODEL="qwen2.5-1.5b-instruct-q4_k_m"
+# Optional for services requiring authentication; do not commit the key.
+# export MOVIE_RAG_API_KEY="..."
+```
+
+The model name must match the server's configured alias. For the reviewed local Qwen setup, model download, and llama-server command, see the [shared RAG guide](../../src/movie_search/README.md#rag-pipeline-issue-9). Start the model server separately before submitting a question. Restart FastAPI after changing the configuration. FastAPI creates the lightweight HTTP client once; the external server, not FastAPI, loads and owns the generation model.
+
+For Render, `127.0.0.1` refers to the Render service, not your laptop. Configure an accessible HTTPS provider URL and model alias, with `MOVIE_RAG_API_KEY` as a secret if required. The provider must support the pipeline's structured JSON schema response. A hosted provider receives questions and retrieved records and may charge for requests. Do not expose a local model server publicly without appropriate access controls. Netlify and the provider can impose request timeouts; validate the complete deployed flow before relying on it. If the model cannot be hosted or reached, leave these variables unset: search still works and the UI explains that answers are unavailable. The current app does not start or deploy a Qwen server.
+
+The request is `{"question": "...", "bm25": {"k1": 1.2, "b": 0.75}}`; BM25 settings are optional and default to the search defaults. Questions are trimmed and must be 1–500 characters. The response contains `answer`, `insufficient_evidence`, `citation_ids`, and ranked `sources` with movie records. Citations use the IDs validated by the RAG pipeline. No retrieved or usable evidence produces an insufficient-evidence response; an unconfigured generator returns 503 when generation is needed, and generator failures return 502. The model can still select an irrelevant record: citation validation is not a guarantee of relevance.
+
+The RAG application path was checked with a fake generator; provider startup, memory and end-to-end generation latency have not been measured on the target Render environment. Measure them with the actual model/service and document the results before deployment.

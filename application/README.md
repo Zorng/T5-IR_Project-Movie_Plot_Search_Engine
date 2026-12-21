@@ -26,10 +26,10 @@ The proposed response groups results by method. Each hit contains the movie meta
 {
   "tfidf": {
     "hits": [{"movie": {"movie_id": "123", "title": "Beyond the Stars", "overview": "A crew searches for a new home in space.", "genres": ["Science Fiction"], "keywords": ["space travel"], "top_cast": ["Sam Kim"], "production_companies": ["Example Pictures"]}, "score": 0.42}],
-    "evaluation": null
+    "evaluation": null, "elapsed_ms": 12.3
   },
-  "bm25": {"hits": [], "evaluation": null, "config": {"k1": 1.2, "b": 0.75}},
-  "dense": {"hits": [], "evaluation": null, "available": true}
+  "bm25": {"hits": [], "evaluation": null, "elapsed_ms": 4.2, "config": {"k1": 1.2, "b": 0.75}},
+  "dense": {"hits": [], "evaluation": null, "elapsed_ms": 35.7, "available": true}
 }
 ```
 
@@ -40,3 +40,9 @@ The UI defaults to `k1 = 1.2` and `b = 0.75`; the backend validates finite `k1 >
 `evaluation` is `null` when relevance judgments or an applicable evaluation are unavailable. For a future evaluation integration, proposed per-query metrics are `ndcgAt5`, `precisionAt5`, `recallAt5` and `f1At5`, each a number or `null` when undefined. The current backend always returns `null`. Do not compute relevance metrics for arbitrary queries without applicable judgments. Confirm cutoff, judgment scope and metric semantics with the evaluation task before implementing this part of the API.
 
 The shared Python `search` function can still accept a method internally: the backend orchestrates the three calls. Boolean retrieval remains in project scope but is not part of this comparison screen or endpoint contract. The frontend uses a same-origin proxy for the backend.
+
+Each result includes `elapsed_ms`: the server-side wall-clock time for that method's shared `search()` call, measured independently in milliseconds. It includes preprocessing, ranking and dense query encoding, and any first-use work within that call. It excludes dense-lock waiting, response serialization, network transfer, rendering and poster loading. An unavailable or failed dense search has a `null` time. The methods run sequentially and timings vary with cache state and server load; they are individual observations rather than a controlled benchmark.
+
+## Movie answers API
+
+`POST /api/answers` accepts a `question` (1–500 characters) and optional `bm25` settings. It returns an answer, an `insufficient_evidence` flag, validated `citation_ids`, and ranked source movie records. A missing generator returns HTTP 503 when generation is needed; a generator failure returns HTTP 502. See the [backend guide](backend/README.md#movie-answers-rag) for local and deployment configuration. This endpoint calls the shared RAG pipeline and uses the loaded lexical index; the generation server is a separately configured service.

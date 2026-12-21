@@ -18,7 +18,7 @@ Team Members:
 - Show ranked movie titles, summaries, genres, scores, and source references in a small web interface.
 - Implement required RAG over retrieved movie records, returning explanations with source citations, and evaluate the generated answers.
 
-RAG is required by the confirmed project scope and can use BM25 retrieval. Dense retrieval, hybrid retrieval, and reranking remain optional extensions. Crawling and web graph analysis, including PageRank and HITS, are excluded. Accounts, authentication, a separate Java service, and a database are not part of the initial application. These capabilities are planned, not implemented yet.
+RAG is required by the confirmed project scope and uses BM25 retrieval. Dense retrieval, hybrid retrieval, and reranking remain optional extensions. Crawling and web graph analysis, including PageRank and HITS, are excluded. Accounts, authentication, a separate Java service, and a database are not part of the initial application.
 
 ## Repository structure
 
@@ -44,11 +44,11 @@ IR_project/
 
 ![f](./assets/00_pipeline_overview.png)
 
-This is the planned architecture; RAG implementation follows Session 10.
+This diagram shows the project architecture.
 
 Develop and explain algorithms in notebooks, then move reusable functions into `src/movie_search/`. Import those functions from both notebooks and the backend; do not maintain independent copies of BM25 or preprocessing. The backend loads a compatible artifact build at startup rather than rebuilding indexes for every request.
 
-For RAG, pass the query and readable movie records retrieved by BM25 to the generator, then return an explanation with source citations. Evaluate retrieval quality separately from generated-answer relevance, source support, and citation correctness.
+The standalone RAG pipeline passes the question and readable movie records retrieved by BM25 to the configured generator, then returns an answer with validated movie-ID citations. The application integration is pending. See the [RAG setup](src/movie_search/README.md#rag-pipeline-issue-9) and [answer-quality review](notebook/06_rag_evaluation.ipynb). Evaluate retrieval quality separately from generated-answer relevance, source support, and citation correctness.
 
 ## Data and reproducibility
 
