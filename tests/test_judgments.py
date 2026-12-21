@@ -403,6 +403,10 @@ class EndToEndTests(unittest.TestCase):
         report = (self.folder / "report.md").read_text()
         self.assertIn("## Judgment coverage", report)
         self.assertIn("A movie missing from `qrels.csv` is unjudged", report)
+        # final queries are pooled but not judged: the overlap check must not claim "no overlap"
+        self.assertIn("Not complete: 14 queries have no judgments yet", report)
+        self.assertNotIn("No development/final pair reaches", report)
+        self.assertNotIn("Among the judged queries", report)  # no final query is judged
 
     def test_supplementary_round(self):
         runs = ["--run", f"tfidf={self.run_dir / 'tfidf.csv'}", "--run", f"bm25={self.run_dir / 'bm25.csv'}"]
@@ -428,6 +432,8 @@ class EndToEndTests(unittest.TestCase):
         meta = json.loads((self.folder / "pools_meta.json").read_text())
         self.assertEqual(meta["development"]["supplements"][0]["pairs"], 2)
         self.assertEqual(self.run_cli("qrels", "--split", "development")[0], 1)  # new pairs not judged
+        self.assertEqual(self.run_cli("report")[0], 0)
+        self.assertIn("2 pooled pairs not judged yet", (self.folder / "report.md").read_text())
 
         self.assertEqual(self.run_cli("sheets", "--kind", "supplement", "--split", "development")[0], 0)
         sheets = sorted((self.folder / "sheets" / "supplement").glob("*.csv"))
