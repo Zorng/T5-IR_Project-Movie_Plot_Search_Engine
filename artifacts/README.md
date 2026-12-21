@@ -50,3 +50,26 @@ TF-IDF document weights and norms (`tfidf_vectors.json`, or a documented alterna
 Keep files from a build together; never mix statistics from one corpus version with postings from another. A build folder is written once and never overwritten. Stored scores or vectors may require rebuilding when their weighting configuration changes. BM25 parameters can usually be varied at query time when raw frequencies and lengths are available.
 
 Generated build files are ignored by Git. Keep the build recipe and small test fixtures in source control.
+
+## Build the standalone dense index
+
+From the project root, with the processed movie corpus already prepared:
+
+```sh
+python -m pip install -e ".[dense,dev]"
+python scripts/build_dense_index.py
+```
+
+The script reads `data/processed/movies.jsonl` directly and computes its SHA-256 fingerprint. It downloads the pinned MiniLM model into the local Hugging Face cache on the first run, encodes each title and overview, and writes an immutable build of the form `artifacts/dense-<corpus SHA prefix>-minilm-<revision prefix>-text1-fmt1/`. Use `--corpus` for a different JSONL file or `--output` for a specific build folder. Running the same command again validates and reuses the existing build.
+
+The dense artifact contains three files.
+
+| File | Contents |
+| --- | --- |
+| `dense_manifest.json` | Corpus fingerprint, ordered movie IDs, model/revision, text and embedding settings, package versions and file fingerprints |
+| `embeddings.npy` | One normalized 384-dimensional float32 vector per movie, in manifest ID order |
+| `records.json` | The readable records in the same ID order, for use by the shared search contract |
+
+Load with `movie_search.dense.load_dense_index` as described in the [shared code guide](../src/movie_search/README.md#dense-retrieval-issue-23). The loader validates model settings, record/vector alignment, file fingerprints and the expected corpus fingerprint when supplied. The model is loaded once for query encoding. Rebuild when the corpus, encoder revision or text construction changes. The current 4,799-movie vector matrix occupies about 7.4 MB; model weights and readable movie records require additional storage.
+
+Keep the generated dense builds and model downloads outside version control. The default model cache is in the user's Hugging Face cache, outside the project. Use an ignored directory or an external location if customizing the cache path.

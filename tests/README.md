@@ -14,6 +14,15 @@ python -m pytest
 
 pytest's settings live in the root `pyproject.toml`.
 
+For the dense retrieval checks, install the optional dependencies and run from the project root.
+
+```sh
+python -m pip install -e ".[dense,dev]"
+python -m pytest tests/test_dense.py
+```
+
+These checks use deterministic vectors and require no downloaded model or full corpus.
+
 ## Shared movie fixture
 
 [`data/fixtures/movies.jsonl`](../data/fixtures/movies.jsonl) contains 15 fictional processed movie records for development and small correctness checks. Load each line as JSON; `movie_id` is a string. The fixture includes repeated terms, overlapping topics, `cat` versus `catalog`, empty metadata, null values, and IDs that illustrate lexicographic ordering. It is not the Kaggle corpus or a set of relevance judgments. Add test-specific fixtures when a case needs different data.

@@ -9,6 +9,7 @@ Use explicit input/output paths and configuration, report completion or errors c
 | Script | Purpose |
 | --- | --- |
 | [`build_index.py`](build_index.py) | Build the inverted index from processed movie records and save it as a versioned build in `artifacts/` |
+| [`build_dense_index.py`](build_dense_index.py) | Encode title and overview directly from the processed corpus and save a standalone MiniLM vector build |
 | [`make_runs.py`](make_runs.py) | Rank one query split with TF-IDF and BM25 and save the run files used for pooling and evaluation |
 
 Run from the project root after installing the package (see [src/README.md](../src/README.md)):
@@ -19,6 +20,8 @@ python scripts/build_index.py --help              # options: --corpus, --artifac
 ```
 
 The command prints the build folder, corpus fingerprint, document count and term count, or `already built` if that build exists. It exits with status 1 and a message if the corpus file is missing. See [artifacts/README.md](../artifacts/README.md) for the build layout.
+
+To build dense embeddings, install the `dense` package extra, then run `python scripts/build_dense_index.py` from the project root. The [dense artifact guide](../artifacts/README.md#build-the-standalone-dense-index) describes optional arguments, model setup, saved files and compatibility. The dense build does not require a lexical index. A judged comparison and candidate-pool updates are part of Issue #25.
 
 ### Making run files
 
