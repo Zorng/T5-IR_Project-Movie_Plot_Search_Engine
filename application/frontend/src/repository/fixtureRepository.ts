@@ -6,6 +6,7 @@ const movies: Movie[] = fixtureText.trim().split('\n').map((line) => JSON.parse(
 /** Preview-only filtering. It is not a ranking or evaluation implementation. */
 export const fixtureRepository: MovieRepository = {
   mode: 'fixture',
+  async answer() { throw new Error('Movie answers are unavailable in fixture preview.') },
   async getPosterUrl() { return null },
   async compare(query, limit, bm25) {
     if (!Number.isFinite(bm25.k1) || bm25.k1 < 0 || !Number.isFinite(bm25.b) || bm25.b < 0 || bm25.b > 1) throw new RangeError('Invalid BM25 parameters')

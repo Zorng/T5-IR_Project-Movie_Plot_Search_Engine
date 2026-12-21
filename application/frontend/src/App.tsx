@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { movieRepository, type Bm25Config, type Evaluation, type MethodResult, type Movie, type SearchComparison, type SearchHit } from './repository'
+import { movieRepository, type Bm25Config, type Evaluation, type MethodResult, type Movie, type MovieAnswer, type SearchComparison, type SearchHit } from './repository'
 import './App.css'
 
 type Method = 'TF-IDF' | 'BM25' | 'Dense'
@@ -103,10 +103,25 @@ function ResultsPanel({ method, results, searched, onSelect, active, unavailable
   )
 }
 
+function AnswerResult({ result, question, onSelect }: { result: MovieAnswer; question: string; onSelect: (movie: Movie) => void }) {
+  const citedSources = result.sources.filter((source) => result.citation_ids.includes(source.movie.movie_id))
+  return <div className="panel answer-result" aria-live="polite">
+    <h3>{result.insufficient_evidence ? 'Insufficient evidence' : 'Answer'}</h3>
+    <p className="answer-question">{question}</p>
+    <p className="answer-text">{result.answer}</p>
+    {citedSources.length > 0 && <div className="answer-sources"><h4>Sources</h4><ul>{citedSources.map(({ movie }) => <li key={movie.movie_id}><button type="button" onClick={() => onSelect(movie)}>{movie.title} [{movie.movie_id}]</button></li>)}</ul></div>}
+  </div>
+}
+
 function App() {
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null)
   const [activeMethod, setActiveMethod] = useState<Method>('TF-IDF')
   const [query, setQuery] = useState('')
+  const [mode, setMode] = useState<'search' | 'ask'>('search')
+  const [answer, setAnswer] = useState<MovieAnswer | null>(null)
+  const [answerQuestion, setAnswerQuestion] = useState('')
+  const [answerLoading, setAnswerLoading] = useState(false)
+  const [answerError, setAnswerError] = useState<string | null>(null)
   const [k1, setK1] = useState('1.2')
   const [b, setB] = useState('0.75')
   const [comparison, setComparison] = useState<SearchComparison | null>(null)
@@ -121,7 +136,26 @@ function App() {
     const parsedK1 = Number(k1)
     const parsedB = Number(b)
     if (!k1.trim() || !b.trim() || !Number.isFinite(parsedK1) || parsedK1 < 0 || !Number.isFinite(parsedB) || parsedB < 0 || parsedB > 1) {
-      setError('Enter k1 as a non-negative number and b between 0 and 1.')
+      const message = 'Enter k1 as a non-negative number and b between 0 and 1.'
+      if (mode === 'ask') setAnswerError(message)
+      else setError(message)
+      return
+    }
+    if (mode === 'ask') {
+      const question = query.trim()
+      if (!question) { setAnswerError('Enter a question.'); return }
+      if (question.length > 500) { setAnswerError('Enter a question of at most 500 characters.'); return }
+      setAnswerLoading(true)
+      setAnswerError(null)
+      setAnswer(null)
+      setAnswerQuestion(question)
+      try {
+        setAnswer(await movieRepository.answer(question, { k1: parsedK1, b: parsedB }))
+      } catch (reason) {
+        setAnswerError(reason instanceof Error ? reason.message : 'Movie answers are unavailable. Please try again.')
+      } finally {
+        setAnswerLoading(false)
+      }
       return
     }
     const currentRequest = ++requestId.current
@@ -164,14 +198,22 @@ function App() {
       {movieRepository.mode === 'fixture' && <p className="preview-note" role="note">Preview uses fictional sample records and a simple text filter. Rankings, scores and evaluation metrics will appear when retrieval and judgments are connected.</p>}
 
       <section className="section search-section" aria-labelledby="search-title">
-        <div className="section-heading"><div><span className="section-number">01</span><h2 id="search-title">Search</h2></div></div>
-        <form className="search-form" onSubmit={handleSubmit}><label className="sr-only" htmlFor="query">Search movies</label><input id="query" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by plot, actor, or production company" /><button type="submit" disabled={loading}>{loading ? 'Searching…' : 'Search'}</button>
-          <fieldset className="bm25-config"><legend>BM25 configuration</legend><label htmlFor="k1">k1<input id="k1" type="number" min="0" step="any" required value={k1} onChange={(event) => setK1(event.target.value)} /></label><label htmlFor="b">b<input id="b" type="number" min="0" max="1" step="any" required value={b} onChange={(event) => setB(event.target.value)} /></label><span>Used for the next search.</span></fieldset>
+        <div className="section-heading"><div><span className="section-number">01</span><h2 id="search-title">{mode === 'search' ? 'Search' : 'Ask'}</h2></div></div>
+        <fieldset className="mode-toggle"><legend className="sr-only">Choose search or ask</legend>
+          <label><input type="radio" name="mode" value="search" checked={mode === 'search'} onChange={() => setMode('search')} /><span>Search</span></label>
+          <label><input type="radio" name="mode" value="ask" checked={mode === 'ask'} onChange={() => setMode('ask')} /><span>Ask</span></label>
+        </fieldset>
+        <form className="search-form" onSubmit={handleSubmit}><label className="sr-only" htmlFor="query">{mode === 'search' ? 'Search movies' : 'Ask a question about movies'}</label><input id="query" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={mode === 'search' ? 'Search by plot, actor, or production company' : 'Ask a question about movies'} maxLength={mode === 'ask' ? 500 : undefined} /><button type="submit" disabled={mode === 'search' ? loading : answerLoading}>{mode === 'search' ? loading ? 'Searching…' : 'Search' : answerLoading ? 'Finding an answer…' : 'Ask'}</button>
+          <fieldset className="bm25-config"><legend>BM25 configuration</legend><label htmlFor="k1">k1<input id="k1" type="number" min="0" step="any" required value={k1} onChange={(event) => setK1(event.target.value)} /></label><label htmlFor="b">b<input id="b" type="number" min="0" max="1" step="any" required value={b} onChange={(event) => setB(event.target.value)} /></label><span>Used for the next request.</span></fieldset>
         </form>
-        {error && <p className="search-error" role="alert">{error}</p>}
-        <p className="helper">Search by plot, actor, production company or character. Newer movies may be absent from the dataset.</p>
+        {mode === 'search' && error && <p className="search-error" role="alert">{error}</p>}
+        {mode === 'ask' && answerError && <p className="search-error" role="alert">{answerError}</p>}
+        <p className="helper">{mode === 'search' ? 'Search by plot, actor, production company or character. Newer movies may be absent from the dataset.' : 'Answers use the current BM25 settings and retrieved movie records.'}</p>
+        {mode === 'ask' && answerLoading && <p className="answer-status" role="status">Finding an answer…</p>}
+        {mode === 'ask' && answer && <AnswerResult result={answer} question={answerQuestion} onSelect={setSelectedMovie} />}
       </section>
 
+      <div hidden={mode !== 'search'}>
       <section className="section" aria-labelledby="evaluation-title">
         <div className="section-heading"><div><span className="section-number">02</span><h2 id="evaluation-title">Evaluation</h2></div><p>Metrics require relevance judgments.</p></div>
         <div className="comparison-grid evaluation-grid">{methods.map((method) => <EvaluationPanel key={method} method={method} evaluation={methodResult(method)?.evaluation ?? null} bm25Config={comparison?.bm25.config ?? null} />)}</div>
@@ -186,6 +228,7 @@ function App() {
         {comparison && <p className="timing-note">Server retrieval time, excluding network and image loading.</p>}
         {methods.map((method) => <ResultsPanel key={`${method}-${searchVersion}`} method={method} results={methodResult(method)?.hits ?? []} searched={searched && !loading && !error} onSelect={setSelectedMovie} active={activeMethod === method} unavailable={method === 'Dense' && (movieRepository.mode === 'fixture' || (comparison !== null && !comparison.dense.available))} />)}
       </section>
+      </div>
       <footer className="credits" aria-label="Credits">
         <h2>Credits</h2>
         <a href="https://www.themoviedb.org" target="_blank" rel="noreferrer"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="The Movie Database" /></a>
