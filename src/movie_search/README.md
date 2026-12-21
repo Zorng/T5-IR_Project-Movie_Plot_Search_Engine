@@ -10,6 +10,7 @@ This is the home of the shared Python retrieval code. [Corpus preparation](corpu
 | `tfidf.py` | TF-IDF vectors, norms, and cosine scoring |
 | `bm25.py` | BM25 scoring with explicit `k1` and `b` parameters |
 | `dense.py` | MiniLM sentence embeddings, exact cosine ranking and standalone dense artifacts |
+| `rag.py` | BM25 evidence retrieval, model prompts, validated movie citations and generation client |
 | `evaluation.py` | NDCG@k, Precision@k, Recall@k, and F1@k under declared judgment rules |
 | `storage.py` | Save/load versioned search artifacts and validate compatibility |
 | `search.py` | Coordinate retrieval and provide a common entry point |
@@ -120,6 +121,58 @@ results = search("ironman", "dense", 5, index)
 The [artifact guide](../../artifacts/README.md#build-the-standalone-dense-index) documents the build, artifact checks and rebuild command. [Notebook 05](../../notebook/05_dense_retrieval.ipynb) demonstrates the embeddings and rankings. [`tests/test_dense.py`](../../tests/test_dense.py) checks the document/ID alignment, cosine ordering and artifact validation using deterministic test vectors, without downloading a model.
 
 The model is trained primarily on English text. Vocabulary mismatch and paraphrased plot queries can benefit from sentence similarity, although exact names, joined spellings and rare terms still need evaluation. Cast, company and character metadata only affect this method when the title or overview contains the relevant information. Application integration and judged comparisons belong to Issues #24 and #25.
+
+## RAG pipeline (Issue #9)
+
+[`rag.py`](rag.py) implements a standalone BM25-grounded generation pipeline. It takes a question, a loaded lexical index, and a generator. It returns readable answers with stable movie-ID citations and the retrieved source records. Application integration is pending.
+
+### Setup and run
+
+Install the project package from the root with `python -m pip install -e ".[dev,notebook]"`. Prepare the corpus, then run `python scripts/build_index.py` according to the [artifact guide](../../artifacts/README.md). The generation client uses Python's standard library and a JSON-schema-capable chat-completions endpoint.
+
+| Environment variable | Value |
+| --- | --- |
+| `MOVIE_RAG_API_URL` | Chat-completions endpoint, e.g. `http://127.0.0.1:8080/v1/chat/completions` |
+| `MOVIE_RAG_MODEL` | Model name accepted by the endpoint, e.g. `qwen2.5-1.5b-instruct-q4_k_m` |
+| `MOVIE_RAG_API_KEY` | Optional bearer token, stored in the local environment |
+
+For local reproduction, use [llama.cpp b13563](https://github.com/ggml-org/llama.cpp/releases/tag/b13563) and the [Qwen2.5-1.5B-Instruct GGUF model](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/tree/91cad51170dc346986eccefdc2dd33a9da36ead9) (Apache 2.0). Download the server binary for your operating system and `qwen2.5-1.5b-instruct-q4_k_m.gguf` from that revision (approximately 1.12 GB, SHA-256 `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e`). Keep both outside the repository or in an ignored local directory.
+
+Start the model server in its own terminal, substituting the model file path. On Windows the executable is `llama-server.exe`.
+
+```sh
+llama-server --model /path/to/qwen2.5-1.5b-instruct-q4_k_m.gguf --alias qwen2.5-1.5b-instruct-q4_k_m --host 127.0.0.1 --port 8080 --ctx-size 16384 --parallel 1 --threads 6 --gpu-layers 0
+```
+
+In a second PowerShell terminal at the project root, set the environment variables and launch the notebook. Equivalently, execute the Python example below in the configured environment.
+
+```powershell
+$env:MOVIE_RAG_API_URL = 'http://127.0.0.1:8080/v1/chat/completions'
+$env:MOVIE_RAG_MODEL = 'qwen2.5-1.5b-instruct-q4_k_m'
+python -m jupyter lab notebook/06_rag_evaluation.ipynb
+```
+
+```python
+from movie_search.rag import ChatGenerator, answer_question
+from movie_search.storage import load_index
+
+index = load_index("artifacts/corpus-539af9deb95e-pre2-fmt1")
+result = answer_question("Which movie follows an astronaut stranded on Mars?",
+                         index, ChatGenerator.from_environment())
+print(result.answer)
+```
+
+Use your own compatible build directory if it differs. The local model requires no API key. A hosted generator can be configured using its HTTPS chat-completions endpoint, model name and optional secret key if it supports the structured JSON schema request. Hosted generation can incur costs and sends the question and source records to the configured provider.
+
+### Pipeline settings and evaluation
+
+- Retrieval uses the top five positive BM25 scores, default `k1=1.2` and `b=0.75`, with deterministic movie-ID tie ordering.
+- Context includes the readable records and stable IDs in BM25 rank order. Direct named-movie metadata queries restrict context to exact title matches within the top five with populated fields. Recognized direct awards, ratings and box-office requests abstain because those fields are absent.
+- Prompt version 4 uses evidence-selected claims with a movie ID, evidence field and answer text. See `SYSTEM_PROMPT` and `CLAIM_SCHEMA` in the shared module.
+- Generation settings are temperature 0, maximum 512 output tokens, structured JSON schema, a non-streaming request and a 90-second timeout. The local model uses a 16,384-token context.
+- Validation checks each citation against the supplied records and allowed fields. The pipeline displays verified excerpts and metadata, substitutes the original overview for an unverifiable plot paraphrase, and uses original scalar values for direct metadata lookups. It omits unverifiable list or other scalar excerpts and abstains if no evidence remains. The selected evidence can still be irrelevant to the question.
+
+Run `python -m pytest tests/test_rag.py` for network-free checks. [Notebook 06](../../notebook/06_rag_evaluation.ipynb) records the actual model responses and their review, separate from retrieval rankings and qrels. Historical corpus coverage, BM25 vocabulary mismatch, limited context and the small model can reduce answer quality.
 
 ## Shared interface contract
 
