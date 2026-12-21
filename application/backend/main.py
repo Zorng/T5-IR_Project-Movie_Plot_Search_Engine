@@ -5,6 +5,7 @@ import logging
 import os
 from pathlib import Path
 from threading import Lock
+from time import perf_counter
 
 from fastapi import FastAPI, HTTPException, Request
 
@@ -80,9 +81,13 @@ def compare_search(payload: SearchRequest, request: Request):
     if index is None:
         raise HTTPException(status_code=503, detail="Search index unavailable")
 
-    def make_hits(method: str) -> list[SearchHit]:
-        results = search(payload.query, method, payload.limit, index,
+    def timed_search(method: str, search_index):
+        started = perf_counter()
+        results = search(payload.query, method, payload.limit, search_index,
                          k1=payload.bm25.k1, b=payload.bm25.b)
+        return results, (perf_counter() - started) * 1000
+
+    def make_hits(results) -> list[SearchHit]:
         return [SearchHit(movie=Movie.model_validate(index.records[row["movie_id"]]),
                           score=row["score"]) for row in results]
 
@@ -92,17 +97,17 @@ def compare_search(payload: SearchRequest, request: Request):
         try:
             # The encoder is shared across requests; serialize its use.
             with request.app.state.dense_lock:
-                dense_rows = search(payload.query, "dense", payload.limit, dense_index)
+                dense_rows, dense_elapsed_ms = timed_search("dense", dense_index)
             dense_result = DenseResult(
-                hits=[SearchHit(movie=Movie.model_validate(index.records[row["movie_id"]]),
-                                score=row["score"]) for row in dense_rows],
-                available=True,
+                hits=make_hits(dense_rows), elapsed_ms=dense_elapsed_ms, available=True,
             )
         except Exception:
             logger.exception("Dense search failed")
 
+    tfidf_rows, tfidf_elapsed_ms = timed_search("tfidf", index)
+    bm25_rows, bm25_elapsed_ms = timed_search("bm25", index)
     return ComparisonResponse(
-        tfidf=MethodResult(hits=make_hits("tfidf")),
-        bm25=Bm25Result(hits=make_hits("bm25"), config=payload.bm25),
+        tfidf=MethodResult(hits=make_hits(tfidf_rows), elapsed_ms=tfidf_elapsed_ms),
+        bm25=Bm25Result(hits=make_hits(bm25_rows), elapsed_ms=bm25_elapsed_ms, config=payload.bm25),
         dense=dense_result,
     )

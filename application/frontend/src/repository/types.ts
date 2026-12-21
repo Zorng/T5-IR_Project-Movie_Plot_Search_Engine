@@ -14,7 +14,7 @@ export type Movie = {
 
 export type SearchHit = { movie: Movie; score: number | null }
 export type Evaluation = { ndcgAt5: number | null; precisionAt5: number | null; recallAt5: number | null; f1At5: number | null }
-export type MethodResult = { hits: SearchHit[]; evaluation: Evaluation | null }
+export type MethodResult = { hits: SearchHit[]; evaluation: Evaluation | null; elapsed_ms: number | null }
 export type Bm25Config = { k1: number; b: number }
 export type SearchComparison = { tfidf: MethodResult; bm25: MethodResult & { config: Bm25Config }; dense: MethodResult & { available: boolean } }
 

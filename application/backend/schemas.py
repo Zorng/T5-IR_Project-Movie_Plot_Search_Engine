@@ -41,6 +41,7 @@ class SearchHit(BaseModel):
 class MethodResult(BaseModel):
     hits: list[SearchHit]
     evaluation: None = None
+    elapsed_ms: float | None = Field(default=None, ge=0)
 
 
 class Bm25Result(MethodResult):

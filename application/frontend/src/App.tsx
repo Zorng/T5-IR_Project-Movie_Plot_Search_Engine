@@ -13,7 +13,7 @@ const metrics: { label: string; key: keyof Evaluation }[] = [
 function EvaluationPanel({ method, evaluation, bm25Config }: { method: Method; evaluation: Evaluation | null; bm25Config: Bm25Config | null }) {
   return (
     <article className="panel evaluation-panel" aria-label={`${method} evaluation`}>
-      <div className="panel-heading"><h3>{method}{method === 'BM25' && bm25Config && <span className="evaluation-config"> k1 = {bm25Config.k1}, b = {bm25Config.b}</span>}</h3><span className="status">{evaluation ? 'Available' : 'Not available'}</span></div>
+      <div className="panel-heading"><h3>{method}{method === 'BM25' && bm25Config && <span className="evaluation-config"> k1 = {bm25Config.k1}, b = {bm25Config.b}</span>}</h3></div>
       <div className="metric-grid">{metrics.map((metric) => (
         <div className="metric" key={metric.key}><span>{metric.label}</span><strong>{evaluation?.[metric.key]?.toFixed(3) ?? '—'}</strong></div>
       ))}</div>
@@ -181,9 +181,9 @@ function App() {
         <div className="section-heading"><div><span className="section-number">03</span><h2 id="results-title">Results</h2></div><p>{loading ? 'Searching…' : searched && comparison ? 'Results loaded' : 'Search to compare results'}</p></div>
         {movieRepository.mode === 'fixture' && <p className="results-note">The lexical tabs show the same unranked fixture matches; dense search is unavailable in fixture preview.</p>}
         <div className="results-tabs" role="tablist" aria-label="Retrieval method">
-          {methods.map((method) => <button key={method} type="button" role="tab" id={`tab-${method}`} aria-controls={`panel-${method}`} aria-selected={activeMethod === method} tabIndex={activeMethod === method ? 0 : -1} onClick={() => setActiveMethod(method)} onKeyDown={handleTabKey}>{method}</button>)}
-          <span className="status">{movieRepository.mode === 'fixture' ? 'Fixture' : 'API'}</span>
+          {methods.map((method) => <button key={method} type="button" role="tab" id={`tab-${method}`} aria-controls={`panel-${method}`} aria-selected={activeMethod === method} tabIndex={activeMethod === method ? 0 : -1} onClick={() => setActiveMethod(method)} onKeyDown={handleTabKey}>{method}{typeof methodResult(method)?.elapsed_ms === 'number' && <span className="retrieval-time">{methodResult(method)!.elapsed_ms!.toFixed(1)} ms</span>}</button>)}
         </div>
+        {comparison && <p className="timing-note">Server retrieval time, excluding network and image loading.</p>}
         {methods.map((method) => <ResultsPanel key={`${method}-${searchVersion}`} method={method} results={methodResult(method)?.hits ?? []} searched={searched && !loading && !error} onSelect={setSelectedMovie} active={activeMethod === method} unavailable={method === 'Dense' && (movieRepository.mode === 'fixture' || (comparison !== null && !comparison.dense.available))} />)}
       </section>
       <footer className="credits" aria-label="Credits">
