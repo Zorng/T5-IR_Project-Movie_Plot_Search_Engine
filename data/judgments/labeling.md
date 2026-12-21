@@ -37,7 +37,7 @@ Install the package as described in [src/README.md](../../src/README.md), then r
 | 11. Build qrels | Coordinator | `python scripts/judgments.py qrels --split development` | `qrels.csv` |
 | 12. Final queries | Ranking and evaluation owner | Freeze every configuration, rerun the methods on the final queries, then `pool --split final ...` and repeat steps 5–11 with `--split final` for sheets, and `qrels` without `--split` at the end | Complete `qrels.csv` |
 | 12b. Supplementary round | Ranking and evaluation owner, then the assigned judges | `python scripts/judgments.py extend <pairs.csv> --reason "..."`, then `sheets --kind supplement`, fill, `collect --kind supplement <sheets>`, then steps 8–11 | Grades for a later method's unjudged top-15 movies (protocol, section 3); each judge only sees pairs they have not graded |
-| 13. Report and check | Coordinator | `python scripts/judgments.py report --run tfidf=artifacts/runs/tfidf.csv --run bm25=artifacts/runs/bm25.csv`, then `check` | `report.md`; a clean `check` |
+| 13. Report and check | Coordinator | `python scripts/judgments.py report --run tfidf=artifacts/runs/tfidf.csv --run bm25=artifacts/runs/bm25.csv --run dense=artifacts/runs/dense.csv`, then `check` | `report.md`; a clean `check` |
 
 Sheets are written to `data/judgments/sheets/`. They contain movie text from the ignored corpus, so they are not committed.
 

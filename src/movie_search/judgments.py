@@ -600,6 +600,8 @@ def build_report(queries, pool_rows, qrels, annotations, assignments, runs,
         flags = []
         if pooled and not graded:
             flags.append("not judged yet")
+        elif len(graded) < len(pooled):
+            flags.append(f"{len(pooled) - len(graded)} pooled pairs not judged yet")
         if graded and not rel.get(qid):
             flags.append("no relevant movie: excluded from averages")
         elif graded and len(rel[qid]) < 3:
@@ -638,11 +640,19 @@ def build_report(queries, pool_rows, qrels, annotations, assignments, runs,
 
     flags = overlap_flags(rel, queries)
     lines += ["", "## Development/final overlap check", ""]
+    unjudged = sorted(q for q, part in split.items()
+                      if part in ("development", "final") and not any(q == key[0] for key in judged))
+    if unjudged:
+        # With no grades, a query's relevant set is empty, so "no overlap" would be meaningless.
+        lines += [f"Not complete: {len(unjudged)} queries have no judgments yet "
+                  f"({', '.join(unjudged)}), so their overlap cannot be checked. Rerun after judging.", ""]
     if flags:
         lines += ["Pairs with Jaccard overlap of relevant sets >= 0.2 (drop the development query from tuning):", ""]
         lines += [f"- {d} vs {f}: Jaccard {j:.2f}, {n} shared relevant movies" for d, f, j, n in flags]
-    else:
+    elif not unjudged:
         lines.append("No development/final pair reaches a Jaccard overlap of 0.2.")
+    elif {"development", "final"} <= {split[q] for q in split if q not in unjudged}:
+        lines.append("Among the judged queries, no development/final pair reaches a Jaccard overlap of 0.2.")
 
     lines += [
         "", "## Limitations", "",
