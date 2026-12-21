@@ -67,4 +67,4 @@ The commands above were run once. `artifacts/runs/runs_meta.json` records `"froz
 Dense was not in the development pools, and BM25 changed from b = 0.75 to 0.5 after pooling. Before their development scores are reported, their unjudged top-15 movies need grades (protocol, section 3):
 
 - `supplement_development.csv`: 116 pairs, 108 from dense (development judged@10 only 0.30) and 8 from BM25 (judged@10 0.99). TF-IDF is fully judged.
-- Until this round is judged, dense development scores must not be reported. BM25 is above the 0.9 coverage floor.
+- Status: judged and resolved on 2026-12-21. Development `judged@10` is now 1.000 for TF-IDF, BM25 and dense (see `report.md`), so dense development scores may be reported.
