@@ -88,14 +88,16 @@ These limits come from the protocol and are repeated in `report.md`:
 
 ## Deviations from the protocol
 
-Of the 81 disagreements, 41 were settled by the median of three judges. For the other 40, whose
-three grades crossed the relevance threshold or spanned two or more grades, the planned
-three-judge discussion was not held because of the deadline. The coordinator used the median of
-the three independent grades instead (method `discussion_median` in `resolutions.csv`, with this
-stated in the rationale). These 40 grades are less reliable than the rest. 23 of them are
-relevant (grade 2 or 3), about 10% of all judged pairs.
+Counts below come from `resolutions.csv`. A disagreement is a pair on which the two assigned judges gave different grades; a third judge graded each one blind.
 
-# Calibration log
+| Split | Judged pairs | Disagreements | Settled by median of three | No group discussion held, median used | Of those, relevant (grade 2-3) |
+| --- | --- | --- | --- | --- | --- |
+| Development | 358 | 81 | 41 | 40 | 23 |
+| Final | 697 | 216 | 91 | 125 | 71 |
+| Total | 1,055 | 297 | 132 | 165 | 94 |
 
-All five judges (j1–j5) graded the same 24 movies independently (12 each for q01 and q03).
-Binary kappa 0.75 and weighted kappa 0.83 (target 0.6), so the rubric was not changed.
+For the 165 disagreements whose three grades crossed the relevance threshold or spanned two or more grades, the protocol requires a discussion among the three judges. It was not held because of the deadline. The coordinator used the median of the three independent grades instead (method `discussion_median` in `resolutions.csv`, with this stated in each rationale). These grades are less reliable than the rest: they are about 16% of all judged pairs, and 94 of them (about 9% of all pairs) are relevant. Per-query metrics on queries with many such pairs should be read with this in mind.
+
+Calibration was run once, before the development main round, on q01 and q03 (see [`calibration_log.md`](calibration_log.md)). It was not repeated for the final queries, because the rubric did not change after calibration.
+
+The development pools use TF-IDF, BM25 and random controls only. Dense, the Boolean sets and hand-added movies were not in them; dense and the changed BM25 setting were covered by a supplementary round (116 pairs). The final pools use TF-IDF, BM25, dense, the capped Boolean sets and random controls.
