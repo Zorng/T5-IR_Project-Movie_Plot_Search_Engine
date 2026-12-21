@@ -1,0 +1,36 @@
+{
+  "development": {
+    "boolean_cap": 20,
+    "boolean_run": null,
+    "boolean_sampled": [],
+    "boolean_set_sizes": {},
+    "corpus_sha256": "539af9deb95e0b1320a6d854302b516e6052fb20b15f629447b0567debd96657",
+    "created": "2026-12-19",
+    "depth": 15,
+    "manual_file": null,
+    "queries": [
+      "q01",
+      "q02",
+      "q03",
+      "q04",
+      "q05",
+      "q06",
+      "q07",
+      "q08",
+      "q09",
+      "q10"
+    ],
+    "random_n": 5,
+    "runs": {
+      "bm25": {
+        "path": "artifacts/runs/bm25.csv",
+        "sha256": "a100a3cc6f1648b5cda77c658844423ad1c88a188d22f212f023e126dd515d9f"
+      },
+      "tfidf": {
+        "path": "artifacts/runs/tfidf.csv",
+        "sha256": "aa566beeeacae40ee9476b863ef266eb054a312141f6648325fb04c9a6661c3c"
+      }
+    },
+    "seed": 0
+  }
+}

@@ -174,6 +174,7 @@ All five team members judge (`j1`–`j5`). Files live in this folder and are cre
 | `annotations.csv` | Every raw grade from every judge (long format) | `query_id`, `movie_id`, `judge`, `grade`, `note` |
 | `resolutions.csv` | One row for each disagreement with its final decision | `query_id`, `movie_id`, `grades` (`j1=2;j4=0;j3=1`), `method`, `final_grade`, `rationale` |
 | `calibration_log.md` | Calibration results and every rubric clarification | n/a |
+| `report.md` | Generated judged scope, agreement, coverage and flags (see the [labeling runbook](labeling.md)) | n/a |
 | `qrels.csv` | Final resolved grades | `query_id`, `movie_id`, `relevance` |
 
 Raw annotations are never overwritten: corrections are new rows with a note, and `resolutions.csv` records changes of decision.
