@@ -124,7 +124,7 @@ The model is trained primarily on English text. Vocabulary mismatch and paraphra
 
 ## RAG pipeline (Issue #9)
 
-[`rag.py`](rag.py) implements a standalone BM25-grounded generation pipeline. It takes a question, a loaded lexical index, and a generator. It returns readable answers with stable movie-ID citations and the retrieved source records. Application integration is pending.
+[`rag.py`](rag.py) implements a standalone BM25-grounded generation pipeline. It takes a question, a loaded lexical index, and a generator. It returns readable answers with stable movie-ID citations and the retrieved source records. The FastAPI application exposes this pipeline through `POST /api/answers`; see the [backend guide](../../application/backend/README.md#movie-answers-rag).
 
 ### Setup and run
 

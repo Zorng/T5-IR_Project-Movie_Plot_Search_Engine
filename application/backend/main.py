@@ -9,11 +9,13 @@ from time import perf_counter
 
 from fastapi import FastAPI, HTTPException, Request
 
+from movie_search.rag import ChatGenerator, GenerationError, GenerationUnavailable, answer_question
 from movie_search.search import search
 from movie_search.storage import load_index
 
 from .posters import poster_url
-from .schemas import Bm25Result, ComparisonResponse, DenseResult, MethodResult, Movie, SearchHit, SearchRequest
+from .schemas import (AnswerRequest, AnswerResponse, AnswerSource, Bm25Result, ComparisonResponse,
+                      DenseResult, MethodResult, Movie, SearchHit, SearchRequest)
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +52,13 @@ async def lifespan(app: FastAPI):
             logger.exception("Could not load the configured dense index or model")
     elif not dense_dir:
         logger.info("MOVIE_SEARCH_DENSE_INDEX_DIR is not set; dense search is unavailable")
+    try:
+        app.state.rag_generator = ChatGenerator.from_environment()
+    except GenerationUnavailable:
+        logger.warning("Movie answer generation is not configured correctly")
+        app.state.rag_generator = None
     yield
+    app.state.rag_generator = None
     app.state.index = None
     app.state.dense_index = None
 
@@ -73,6 +81,27 @@ def movie_poster(movie_id: str, request: Request):
     if movie_id not in index.records:
         raise HTTPException(status_code=404, detail="Movie not found")
     return {"poster_url": poster_url(movie_id)}
+
+
+@app.post("/api/answers", response_model=AnswerResponse)
+def movie_answer(payload: AnswerRequest, request: Request):
+    index = request.app.state.index
+    if index is None:
+        raise HTTPException(status_code=503, detail="Search index unavailable")
+    try:
+        result = answer_question(payload.question, index, request.app.state.rag_generator,
+                                 k1=payload.bm25.k1, b=payload.bm25.b)
+    except GenerationUnavailable:
+        raise HTTPException(status_code=503, detail="Movie answers are unavailable. Configure the generation service.")
+    except GenerationError:
+        logger.warning("Movie answer generation failed")
+        raise HTTPException(status_code=502, detail="Movie answer generation failed. Please try again later.")
+    return AnswerResponse(
+        answer=result.answer, insufficient_evidence=result.insufficient_evidence,
+        citation_ids=result.citation_ids,
+        sources=[AnswerSource(rank=source.rank, score=source.score,
+                              movie=Movie.model_validate(source.movie)) for source in result.sources],
+    )
 
 
 @app.post("/api/search", response_model=ComparisonResponse)

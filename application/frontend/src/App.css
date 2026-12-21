@@ -64,3 +64,19 @@
 .retrieval-time { margin-left: 8px; color: #8290a0; font-size: 11px; font-weight: 400; white-space: nowrap; }
 .timing-note { margin-top: 10px; color: #8290a0; font-size: 11px; }
 @media (max-width: 480px) { .results-tabs button { padding: 12px 8px; } .retrieval-time { display: block; margin: 3px 0 0; } }
+
+.answer-status { margin-top: 16px; color: #617084; font-size: 12px; }
+.answer-result { margin-top: 16px; padding: 20px; font-size: 13px; line-height: 1.6; }
+.answer-result h3, .answer-sources h4 { margin: 0 0 10px; font-size: 13px; color: #263a59; }
+.answer-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.answer-sources { margin-top: 18px; }
+.answer-sources ul { margin: 0; padding-left: 18px; }
+.answer-sources button { padding: 2px 0; border: 0; background: transparent; color: #263a59; text-align: left; text-decoration: underline; cursor: pointer; }
+
+.mode-toggle { display: inline-flex; gap: 4px; margin: 0 0 14px; padding: 4px; border: 1px solid #e4e9ee; border-radius: 5px; background: #f7f9fb; }
+.mode-toggle label { cursor: pointer; }
+.mode-toggle input { position: absolute; opacity: 0; }
+.mode-toggle span { display: block; padding: 7px 16px; border-radius: 3px; color: #687789; font-size: 12px; font-weight: 600; }
+.mode-toggle input:checked + span { background: #fff; color: #263a59; box-shadow: 0 1px 3px #18212f1a; }
+.mode-toggle input:focus-visible + span { outline: 2px solid #526b90; }
+.answer-question { color: #8290a0; margin-bottom: 10px; overflow-wrap: anywhere; }
