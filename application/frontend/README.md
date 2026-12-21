@@ -1,6 +1,6 @@
 # Frontend — React + TypeScript
 
-The Vite frontend sends one query to the FastAPI comparison endpoint and displays both rankings. Evaluation remains unavailable until applicable judgments are integrated.
+The Vite frontend sends one query to the FastAPI comparison endpoint and displays the TF-IDF, BM25 and dense rankings. Evaluation remains unavailable until applicable judgments are integrated.
 
 ## Run locally
 
@@ -18,7 +18,7 @@ For frontend validation, run `npm run lint` and `npm run build`.
 
 ## Repository
 
-`src/repository/index.ts` selects the API implementation of `MovieRepository`. It sends `query`, `limit` and BM25 parameters to `POST /api/search` and preserves the order returned for each method. If the request fails, the UI shows an error. To use the fictional preview without a backend, switch the export in `index.ts` to `fixtureRepository`; it uses an unranked text filter and no scores or metrics.
+`src/repository/index.ts` selects the API implementation of `MovieRepository`. It sends `query`, `limit` and BM25 parameters to `POST /api/search` and preserves the order returned for each method. If the request fails, the UI shows an error. To use the fictional preview without a backend, switch the export in `index.ts` to `fixtureRepository`; it uses an unranked text filter and no scores or metrics; dense retrieval is unavailable.
 
 ## Deploy on Netlify
 
@@ -28,4 +28,4 @@ Commit these files to the branch selected by Netlify. A normal local `npm run bu
 
 ## Posters
 
-Opening a movie's details fetches its poster through the backend. Configure `TMDB_READ_ACCESS_TOKEN` on the backend as described in the [backend guide](../backend/README.md); the browser loads available images directly from TMDB. Missing posters and lookup failures show a placeholder. Fixture preview uses placeholders.
+Result rows and movie details fetch poster URLs through the backend. Configure `TMDB_READ_ACCESS_TOKEN` on the backend as described in the [backend guide](../backend/README.md); the browser loads available images directly from TMDB. Missing posters and lookup failures show a placeholder. Fixture preview uses placeholders.

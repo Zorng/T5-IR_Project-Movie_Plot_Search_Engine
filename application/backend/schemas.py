@@ -47,6 +47,11 @@ class Bm25Result(MethodResult):
     config: Bm25Config
 
 
+class DenseResult(MethodResult):
+    available: bool
+
+
 class ComparisonResponse(BaseModel):
     tfidf: MethodResult
     bm25: Bm25Result
+    dense: DenseResult

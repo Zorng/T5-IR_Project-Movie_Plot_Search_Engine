@@ -18,6 +18,7 @@ export const fixtureRepository: MovieRepository = {
     return {
       tfidf: { hits: [...hits], evaluation: null },
       bm25: { hits: [...hits], evaluation: null, config: { ...bm25 } },
+      dense: { hits: [], evaluation: null, available: false },
     }
   },
 }
