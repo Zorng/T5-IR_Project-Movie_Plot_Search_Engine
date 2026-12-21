@@ -89,6 +89,38 @@ Review whole readable character labels and any explicit supporting text. A share
 
 The new document-building rule changes retrieval rankings and the corpus fingerprint. After agreeing on the extension, rebuild the index, regenerate development runs and review candidate pools with the labeling owner. Preserve existing raw annotations and their original query and corpus provenance. Review coverage of newly pooled results, repeat calibration for the new character rubric and record any changes before freezing final configurations. Keep all unjudged pairs absent from `qrels.csv` until judges resolve them.
 
+### Search-need evaluation: title, character, actor and company (#25)
+
+Issue [#25](https://github.com/Zorng/T5-IR_Project-Movie_Plot_Search_Engine/issues/25) compares dense retrieval with TF-IDF and BM25 on four further kinds of need. They are kept in a separate collection, [`search_needs/`](search_needs/), so the 24 plot queries, their judgments and their provenance are unchanged. Written on 2026-12-22, before any run of these queries.
+
+**Queries.** 16 queries, q25–q40, two development and two final per type, in [`search_needs/queries.jsonl`](search_needs/queries.jsonl). They were chosen from the prepared records by hand (the feasibility screen, using record fields and not system rankings) to cover the cases the issue names:
+
+| Type | Development | Final | Case tested |
+| --- | --- | --- | --- |
+| Title | q25 `spiderman`, q26 `star wars` | q27 `harry potter`, q28 `xmen` | joined form of a hyphenated title; exact multi-word titles |
+| Character | q29 `John McClane`, q30 `Ellen Ripley` | q31 `Jack Sparrow`, q32 `Bruce Wayne` | credited variants (rank or title before the name, combined labels such as `Bruce Wayne / Batman`) and other characters sharing the surname |
+| Actor | q33 `Samuel L Jackson`, q34 `Penelope Cruz` | q35 `Robert Downey Jr`, q36 `Jean-Claude Van Damme` | initials and suffixes without punctuation, a missing accent, a hyphenated first name shared by other actors |
+| Company | q37 `Pixar`, q38 `Marvel` | q39 `DreamWorks`, q40 `20th Century Fox` | company aliases: `Pixar Animation Studios`, several Marvel and DreamWorks companies, `Twentieth Century Fox Film Corporation` |
+
+**Rubric.** The same 0–3 scale and relevance threshold of 2. For character needs, the proposed identity rubric above is used. For title, actor and company needs, the evidence is the record's title, `top_cast` or `production_companies`: 3 when the record confirms the need, 0 when it does not, 1–2 only for unclear cases decided by reviewers. Outside knowledge is not used.
+
+**Labeling (deviation from the two-judge process).** For these identity needs the answer is mostly stated in the record, so relevance is labeled by fixed rules ([`search_needs.py`](../../src/movie_search/search_needs.py), with the rule per query in [`search_needs/rules.json`](search_needs/rules.json)), applied only to pooled pairs:
+
+- Grade 3: the title contains the series name (any spacing or hyphenation, on word boundaries), or a credited name equals the requested name or one of the variants the information need accepts, after case, accents and punctuation are ignored.
+- Grade 0: no credited name, and for titles no title, matches at all.
+- Review: everything in between, such as a longer credited label containing the name, a shared surname, a different company sharing the name, or a character named only in the overview. Two reviewers grade these independently with the rubric; disagreements are settled with a written rationale in `search_needs/resolutions.csv`.
+
+Rule labels, review grades and resolutions are recorded separately (`labels.csv`, `reviews.csv`, `resolutions.csv`), so every grade in `search_needs/qrels.csv` can be traced to a rule or to reviewers. The rules were fixed before the runs and are not changed to suit results.
+
+**Pools.** Top 15 of TF-IDF, BM25 and dense, plus 5 random controls per query (seed 0), using the frozen configuration in [`frozen_config.md`](frozen_config.md). There is no Boolean run for these queries. Unjudged pairs are never written as 0.
+
+**Reporting.** Results are reported per need type and separately from the plot queries, development and final apart, with the same metrics and policies as sections 4 and 5. Known limits, stated with the results:
+
+- Dense retrieval embeds only the title and overview. Actor, company and character names are visible to it only when the overview happens to mention them, so it is expected to be weak on those needs by design, not because of the model alone.
+- `top_cast` keeps only the five top-billed actors; an actor in a smaller role is not in the record and cannot be judged relevant.
+- Many relevant movies exist for some needs (for example over 200 for 20th Century Fox), so Recall@10 is small by construction.
+- Four queries per type support examples and patterns, not general conclusions.
+
 ## 3. Judged scope and candidate selection
 
 Judging every movie for every query is not feasible (about 4,800 movies × 24 queries), so judgments cover a **pool of candidates** per query.
