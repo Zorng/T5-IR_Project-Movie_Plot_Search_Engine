@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 from dataclasses import dataclass, field
 from http.client import HTTPException
 from typing import Protocol
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
@@ -17,6 +18,8 @@ from movie_search.corpus import MovieRecord
 from movie_search.indexing import SearchIndex
 from movie_search.preprocessing import preprocess
 from movie_search.search import search
+
+logger = logging.getLogger(__name__)
 
 TOP_K = 5
 MAX_QUERY_LENGTH = 500
@@ -110,9 +113,20 @@ class ChatGenerator:
             choice = data["choices"][0]
             content = choice["message"]["content"]
             if choice.get("finish_reason") != "stop" or not isinstance(content, str) or not content.strip():
+                reason = choice.get("finish_reason")
+                reason = reason if reason in ("length", "content_filter", "stop") else "other"
+                logger.warning("Movie generator returned an incomplete or empty answer (finish_reason=%s)", reason)
                 raise GenerationError("The generator did not complete a valid answer. Please try again.")
             return content
-        except (URLError, OSError, HTTPException, ValueError, KeyError, IndexError, TypeError) as error:
+        except HTTPError as error:
+            # Provider error bodies can contain user data or credentials; log only the status.
+            logger.warning("Movie generation service returned HTTP %s", error.code)
+            raise GenerationError("Movie answer generation failed. Please try again later.") from error
+        except (URLError, OSError, HTTPException) as error:
+            logger.warning("Movie generation service connection failed (%s)", type(error).__name__)
+            raise GenerationError("Movie answer generation failed. Please try again later.") from error
+        except (ValueError, KeyError, IndexError, TypeError) as error:
+            logger.warning("Movie generation service returned an invalid response")
             raise GenerationError("Movie answer generation failed. Please try again later.") from error
 
 
