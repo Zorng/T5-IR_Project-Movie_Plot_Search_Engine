@@ -74,6 +74,8 @@ class SearchTest(unittest.TestCase):
 
     def test_errors_are_distinct(self):
         with self.assertRaises(UnsupportedMethodError):
+            search("space", "hybrid", 5, self.index)
+        with self.assertRaisesRegex(ValueError, "loaded DenseIndex"):
             search("space", "dense", 5, self.index)
 
         with self.assertRaises(BooleanSyntaxError):
