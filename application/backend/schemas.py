@@ -1,0 +1,58 @@
+"""Request and response shapes for the comparison API."""
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class Bm25Config(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    k1: float = Field(default=1.2, ge=0)
+    b: float = Field(default=0.75, ge=0, le=1)
+
+
+class SearchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    query: str
+    limit: int = Field(default=10, gt=0, le=100, strict=True)
+    bm25: Bm25Config = Field(default_factory=Bm25Config)
+
+
+class Movie(BaseModel):
+    movie_id: str
+    title: str
+    overview: str
+    genres: list[str]
+    keywords: list[str]
+    top_cast: list[str]
+    production_companies: list[str]
+    character_names: list[str] = Field(default_factory=list)
+    producers: list[str] = Field(default_factory=list)
+    budget: int | None = None
+    release_date: str | None = None
+    runtime_minutes: float | None = None
+
+
+class SearchHit(BaseModel):
+    movie: Movie
+    score: float
+
+
+class MethodResult(BaseModel):
+    hits: list[SearchHit]
+    evaluation: None = None
+    elapsed_ms: float | None = Field(default=None, ge=0)
+
+
+class Bm25Result(MethodResult):
+    config: Bm25Config
+
+
+class DenseResult(MethodResult):
+    available: bool
+
+
+class ComparisonResponse(BaseModel):
+    tfidf: MethodResult
+    bm25: Bm25Result
+    dense: DenseResult

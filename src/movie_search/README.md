@@ -9,6 +9,8 @@ This is the home of the shared Python retrieval code. [Corpus preparation](corpu
 | `boolean.py` | AND, OR, and NOT over a documented document universe |
 | `tfidf.py` | TF-IDF vectors, norms, and cosine scoring |
 | `bm25.py` | BM25 scoring with explicit `k1` and `b` parameters |
+| `dense.py` | MiniLM sentence embeddings, exact cosine ranking and standalone dense artifacts |
+| `rag.py` | BM25 evidence retrieval, model prompts, validated movie citations and generation client |
 | `evaluation.py` | NDCG@k, Precision@k, Recall@k, and F1@k under declared judgment rules |
 | [`judgments.py`](judgments.py) | Candidate pools, judging sheets, disagreement resolution, `qrels.csv` building and checks, judgment coverage (no retrieval metrics) |
 | `storage.py` | Save/load versioned search artifacts and validate compatibility |
@@ -111,19 +113,94 @@ It does not compute retrieval metrics. `evaluation.py` must follow the [evaluati
 
 To feed pooling, save each method's results for every query as `artifacts/runs/<method>.csv` with the columns `query_id,movie_id,rank` (rank 1 is best), and the Boolean result sets as `query_id,movie_id`. Use the same `movie_id` strings as the index.
 
-## Planned shared interface contract
+## Dense retrieval (Issue #23)
 
-These signatures and examples are proposed interfaces, not implemented Python functions or HTTP endpoints. `MovieRecord` refers to the schema in [data/README.md](../../data/README.md). The implementation task will define concrete classes and artifact formats while preserving this behavior.
+[`dense.py`](dense.py) implements the sentence-encoder approach from Lesson 8 using [sentence-transformers/all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), pinned to revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`. Install the optional `dense` dependencies through the project package configuration.
+
+`build_dense_document(record)` joins the trimmed title and overview with a newline. Each movie receives one 384-dimensional `float32` vector, using the encoder's mean pooling and L2 normalization. Queries are trimmed and encoded by the same model. The model receives plain text. It truncates inputs beyond 256 word pieces. The build stores vectors in ascending string movie-ID order and includes the corresponding readable movie records, so dense search can load independently of the lexical index.
+
+`DenseIndex.rank(query, limit)` computes cosine similarity as the dot product between unit vectors and returns at most `limit` results in descending score order, using ascending string movie ID for ties. An empty query, a query without letters or digits, or an empty corpus returns an empty list. Dense retrieval can return weakly related candidates because it ranks every movie with a valid vector. Cosine values belong to the dense ranking's own score scale.
+
+```python
+from pathlib import Path
+from movie_search.corpus import sha256_file
+from movie_search.dense import dense_build_id, load_dense_index
+from movie_search.search import search
+
+corpus_id = sha256_file(Path("data/processed/movies.jsonl"))
+index = load_dense_index(Path("artifacts") / dense_build_id(corpus_id), expected_corpus_id=corpus_id)
+results = search("ironman", "dense", 5, index)
+```
+
+The [artifact guide](../../artifacts/README.md#build-the-standalone-dense-index) documents the build, artifact checks and rebuild command. [Notebook 05](../../notebook/05_dense_retrieval.ipynb) demonstrates the embeddings and rankings. [`tests/test_dense.py`](../../tests/test_dense.py) checks the document/ID alignment, cosine ordering and artifact validation using deterministic test vectors, without downloading a model.
+
+The model is trained primarily on English text. Vocabulary mismatch and paraphrased plot queries can benefit from sentence similarity, although exact names, joined spellings and rare terms still need evaluation. Cast, company and character metadata only affect this method when the title or overview contains the relevant information. Application integration and judged comparisons belong to Issues #24 and #25.
+
+## RAG pipeline (Issue #9)
+
+[`rag.py`](rag.py) implements a standalone BM25-grounded generation pipeline. It takes a question, a loaded lexical index, and a generator. It returns readable answers with stable movie-ID citations and the retrieved source records. Application integration is pending.
+
+### Setup and run
+
+Install the project package from the root with `python -m pip install -e ".[dev,notebook]"`. Prepare the corpus, then run `python scripts/build_index.py` according to the [artifact guide](../../artifacts/README.md). The generation client uses Python's standard library and a JSON-schema-capable chat-completions endpoint.
+
+| Environment variable | Value |
+| --- | --- |
+| `MOVIE_RAG_API_URL` | Chat-completions endpoint, e.g. `http://127.0.0.1:8080/v1/chat/completions` |
+| `MOVIE_RAG_MODEL` | Model name accepted by the endpoint, e.g. `qwen2.5-1.5b-instruct-q4_k_m` |
+| `MOVIE_RAG_API_KEY` | Optional bearer token, stored in the local environment |
+
+For local reproduction, use [llama.cpp b13563](https://github.com/ggml-org/llama.cpp/releases/tag/b13563) and the [Qwen2.5-1.5B-Instruct GGUF model](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/tree/91cad51170dc346986eccefdc2dd33a9da36ead9) (Apache 2.0). Download the server binary for your operating system and `qwen2.5-1.5b-instruct-q4_k_m.gguf` from that revision (approximately 1.12 GB, SHA-256 `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e`). Keep both outside the repository or in an ignored local directory.
+
+Start the model server in its own terminal, substituting the model file path. On Windows the executable is `llama-server.exe`.
+
+```sh
+llama-server --model /path/to/qwen2.5-1.5b-instruct-q4_k_m.gguf --alias qwen2.5-1.5b-instruct-q4_k_m --host 127.0.0.1 --port 8080 --ctx-size 16384 --parallel 1 --threads 6 --gpu-layers 0
+```
+
+In a second PowerShell terminal at the project root, set the environment variables and launch the notebook. Equivalently, execute the Python example below in the configured environment.
+
+```powershell
+$env:MOVIE_RAG_API_URL = 'http://127.0.0.1:8080/v1/chat/completions'
+$env:MOVIE_RAG_MODEL = 'qwen2.5-1.5b-instruct-q4_k_m'
+python -m jupyter lab notebook/06_rag_evaluation.ipynb
+```
+
+```python
+from movie_search.rag import ChatGenerator, answer_question
+from movie_search.storage import load_index
+
+index = load_index("artifacts/corpus-539af9deb95e-pre2-fmt1")
+result = answer_question("Which movie follows an astronaut stranded on Mars?",
+                         index, ChatGenerator.from_environment())
+print(result.answer)
+```
+
+Use your own compatible build directory if it differs. The local model requires no API key. A hosted generator can be configured using its HTTPS chat-completions endpoint, model name and optional secret key if it supports the structured JSON schema request. Hosted generation can incur costs and sends the question and source records to the configured provider.
+
+### Pipeline settings and evaluation
+
+- Retrieval uses the top five positive BM25 scores, default `k1=1.2` and `b=0.75`, with deterministic movie-ID tie ordering.
+- Context includes the readable records and stable IDs in BM25 rank order. Direct named-movie metadata queries restrict context to exact title matches within the top five with populated fields. Recognized direct awards, ratings and box-office requests abstain because those fields are absent.
+- Prompt version 4 uses evidence-selected claims with a movie ID, evidence field and answer text. See `SYSTEM_PROMPT` and `CLAIM_SCHEMA` in the shared module.
+- Generation settings are temperature 0, maximum 512 output tokens, structured JSON schema, a non-streaming request and a 90-second timeout. The local model uses a 16,384-token context.
+- Validation checks each citation against the supplied records and allowed fields. The pipeline displays verified excerpts and metadata, substitutes the original overview for an unverifiable plot paraphrase, and uses original scalar values for direct metadata lookups. It omits unverifiable list or other scalar excerpts and abstains if no evidence remains. The selected evidence can still be irrelevant to the question.
+
+Run `python -m pytest tests/test_rag.py` for network-free checks. [Notebook 06](../../notebook/06_rag_evaluation.ipynb) records the actual model responses and their review, separate from retrieval rankings and qrels. Historical corpus coverage, BM25 vocabulary mismatch, limited context and the small model can reduce answer quality.
+
+## Shared interface contract
+
+These Python signatures describe the common retrieval interface. `MovieRecord` refers to the schema in [data/README.md](../../data/README.md).
 
 ```python
 build_document(record: MovieRecord) -> str
 preprocess(text: str, config: PreprocessConfig) -> list[str]
-search(query: str, method: str, limit: int, index: SearchIndex) -> list[SearchResult]
+search(query: str, method: str, limit: int, index: SearchIndex | DenseIndex) -> list[SearchResult]
 ```
 
 `build_document` combines the readable fields exactly as specified in the data contract. `preprocess` returns normalized tokens in order, retaining repetitions; documents and query operands use the same versioned configuration. The exact tokenization, stop-word, and stemming settings are decided and recorded in the preprocessing task. The index stores that configuration, the corpus/build identifier, records, and sorted postings of string movie IDs; the backend loads a compatible index once and passes it to `search`.
 
-- Supported `method` values: `boolean`, `tfidf`, and `bm25`. `query` is a string. TF-IDF and BM25 take free text; Boolean takes explicit infix `AND`, `OR`, `NOT` and parentheses. Operators are uppercase, with precedence `NOT` > `AND` > `OR`; parentheses override precedence. A term is an unquoted operand that preprocessing must turn into exactly one token. Reject implicit operators, empty parentheses, unbalanced parentheses, missing operands, and operands producing zero or multiple tokens as invalid Boolean syntax. `NOT` complements against the IDs in the indexed corpus.
+- Supported `method` values: `boolean`, `tfidf`, `bm25`, and `dense`. `query` is a string. TF-IDF and BM25 take free text with a `SearchIndex`; dense takes free text with a `DenseIndex`. Boolean takes explicit infix `AND`, `OR`, `NOT` and parentheses. Operators are uppercase, with precedence `NOT` > `AND` > `OR`; parentheses override precedence. A term is an unquoted operand that preprocessing must turn into exactly one token. Reject implicit operators, empty parentheses, unbalanced parentheses, missing operands, and operands producing zero or multiple tokens as invalid Boolean syntax. `NOT` complements against the IDs in the indexed corpus.
 - `limit` is a positive integer, default 10 at the caller; return at most that many results. Reject invalid limits. Empty or whitespace-only queries, and free-text queries with no tokens after preprocessing, return an empty list. Unsupported methods and invalid Boolean syntax raise distinct validation errors for the backend to translate into client errors; no matches returns an empty list.
 - Every result contains `movie_id`, `title`, `overview`, `genres`, `production_companies`, `producers`, `top_cast`, `character_names`, and `budget` copied from its record. Ranked results also contain a numeric `score`; Boolean results omit `score`. TF-IDF and BM25 return positive-scoring matches only. Rank by descending full-precision score, then ascending lexicographic `movie_id`; Boolean results use ascending lexicographic `movie_id`. Apply the limit after ordering. Keep full precision internally and round only in the display layer.
 
@@ -150,7 +227,7 @@ These examples assume the configured preprocessing preserves `space` and `travel
 
 The files `ranking.py`, `tfidf.py`, `bm25.py`, `evaluation.py`, and `runs.py` contain the ranking, evaluation, and run-file functions. They are tested using hand-calculated examples.
 
-The scorers take tokens from the shared `preprocess()` and read the shared index directly (`index.postings`, `index.document_lengths`, `index.num_documents`); `tests/test_ranked_index.py` checks this on the fixture. `search.py` implements the shared `search(query, method, limit, index)` contract above for `boolean`, `tfidf` and `bm25`: results copy the record's display fields, ranked results add the full-precision `score`, an unsupported method raises `UnsupportedMethodError` and invalid Boolean syntax raises `BooleanSyntaxError` (both `ValueError`s). BM25's `k1` and `b` can be passed as keyword arguments. TF-IDF document norms are computed once per loaded index and reused.
+The lexical scorers take tokens from the shared `preprocess()` and read the shared index directly (`index.postings`, `index.document_lengths`, `index.num_documents`); `tests/test_ranked_index.py` checks this on the fixture. `search.py` implements the shared `search(query, method, limit, index)` contract above: results copy the record's display fields, ranked results add the full-precision `score`, an unsupported method raises `UnsupportedMethodError` and invalid Boolean syntax raises `BooleanSyntaxError` (both `ValueError`s). BM25's `k1` and `b` can be passed as keyword arguments. TF-IDF document norms are computed once per loaded index and reused.
 
 **Inputs**
 

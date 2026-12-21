@@ -1,0 +1,199 @@
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { movieRepository, type Bm25Config, type Evaluation, type MethodResult, type Movie, type SearchComparison, type SearchHit } from './repository'
+import './App.css'
+
+type Method = 'TF-IDF' | 'BM25' | 'Dense'
+const methods: Method[] = ['TF-IDF', 'BM25', 'Dense']
+const PAGE_SIZE = 5
+const metrics: { label: string; key: keyof Evaluation }[] = [
+  { label: 'NDCG@5', key: 'ndcgAt5' }, { label: 'Precision@5', key: 'precisionAt5' },
+  { label: 'Recall@5', key: 'recallAt5' }, { label: 'F1@5', key: 'f1At5' },
+]
+
+function EvaluationPanel({ method, evaluation, bm25Config }: { method: Method; evaluation: Evaluation | null; bm25Config: Bm25Config | null }) {
+  return (
+    <article className="panel evaluation-panel" aria-label={`${method} evaluation`}>
+      <div className="panel-heading"><h3>{method}{method === 'BM25' && bm25Config && <span className="evaluation-config"> k1 = {bm25Config.k1}, b = {bm25Config.b}</span>}</h3></div>
+      <div className="metric-grid">{metrics.map((metric) => (
+        <div className="metric" key={metric.key}><span>{metric.label}</span><strong>{evaluation?.[metric.key]?.toFixed(3) ?? '—'}</strong></div>
+      ))}</div>
+    </article>
+  )
+}
+
+function MoviePoster({ movie, thumbnail = false }: { movie: Movie; thumbnail?: boolean }) {
+  const [poster, setPoster] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    movieRepository.getPosterUrl(movie.movie_id, controller.signal)
+      .then((url) => { if (!controller.signal.aborted) setPoster(url) })
+      .catch(() => { if (!controller.signal.aborted) setPoster(null) })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [movie.movie_id])
+
+  return <div className={thumbnail ? "movie-poster poster-thumbnail" : "movie-poster"}>
+    {poster ? <img src={poster} alt={thumbnail ? "" : `${movie.title} poster`} onError={() => setPoster(null)} /> :
+      <span aria-label={loading ? "Loading poster" : "Poster unavailable"}>{thumbnail ? '—' : loading ? 'Loading poster…' : 'Poster unavailable'}</span>}
+  </div>
+}
+
+function MovieDialog({ movie, onClose }: { movie: Movie; onClose: () => void }) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    dialogRef.current?.showModal()
+  }, [])
+
+  const list = (values?: string[]) => values?.length ? values.join(', ') : 'Not available'
+  const fields = [
+    ['Movie ID', movie.movie_id],
+    ['Overview', movie.overview || 'Not available'],
+    ['Genres', list(movie.genres)],
+    ['Keywords', list(movie.keywords)],
+    ['Cast', list(movie.top_cast)],
+    ['Production companies', list(movie.production_companies)],
+    ['Producers', list(movie.producers)],
+    ['Budget', movie.budget == null ? 'Not available' : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(movie.budget)],
+    ['Release date', movie.release_date || 'Not available'],
+    ['Runtime', movie.runtime_minutes == null ? 'Not available' : `${movie.runtime_minutes} minutes`],
+  ]
+
+  return (
+    <dialog ref={dialogRef} className="movie-dialog" aria-labelledby="movie-dialog-title" onClose={onClose}>
+      <div className="dialog-heading"><div><p className="dialog-label">Movie details</p><h2 id="movie-dialog-title">{movie.title}</h2></div><form method="dialog"><button className="dialog-close" aria-label="Close movie details">×</button></form></div>
+      <MoviePoster key={movie.movie_id} movie={movie} />
+      <dl className="movie-details">{fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    </dialog>
+  )
+}
+
+function ResultsPanel({ method, results, searched, onSelect, active, unavailable }: { method: Method; results: SearchHit[]; searched: boolean; onSelect: (movie: Movie) => void; active: boolean; unavailable: boolean }) {
+  const [page, setPage] = useState(1)
+  const pageCount = Math.max(1, Math.ceil(results.length / PAGE_SIZE))
+  const currentPage = Math.min(page, pageCount)
+  const start = (currentPage - 1) * PAGE_SIZE
+  const visibleResults = results.slice(start, start + PAGE_SIZE)
+
+  return (
+    <article className="panel results-panel" role="tabpanel" id={`panel-${method}`} aria-labelledby={`tab-${method}`} hidden={!active}>
+      {active && <>
+      <div className="table-scroll"><table>
+        <thead><tr><th scope="col">Movie</th><th scope="col">Genre</th><th scope="col">Score</th></tr></thead>
+        <tbody>{visibleResults.map(({ movie, score }) => (
+          <tr key={movie.movie_id} onClick={() => onSelect(movie)} className="movie-row">
+            <td><div className="movie-cell"><MoviePoster movie={movie} thumbnail /><div className="movie-summary"><button type="button" className="movie-link" onClick={(event) => { event.stopPropagation(); onSelect(movie) }}>{movie.title}</button><span className="movie-overview">{movie.overview}</span></div></div></td>
+            <td><span className="movie-genres">{movie.genres.join(', ') || '—'}</span></td><td><span className="movie-score">{score === null ? '—' : score.toFixed(3)}</span></td>
+          </tr>
+        ))}</tbody>
+      </table></div>
+      {results.length === 0 && <p className="table-empty">{unavailable ? 'Dense search is unavailable. Check the backend configuration.' : searched ? 'No movies match this search.' : 'Enter a query to see results.'}</p>}
+      {results.length > 0 && <nav className="pagination" aria-label={`${method} result pages`}>
+        <span>Showing {start + 1}–{Math.min(start + PAGE_SIZE, results.length)} of {results.length}</span>
+        <div className="pagination-controls">
+          <button type="button" onClick={() => setPage(currentPage - 1)} disabled={currentPage === 1} aria-label={`Previous ${method} results page`}>Previous</button>
+          <span aria-live="polite">{currentPage} / {pageCount}</span>
+          <button type="button" onClick={() => setPage(currentPage + 1)} disabled={currentPage === pageCount} aria-label={`Next ${method} results page`}>Next</button>
+        </div>
+      </nav>}
+      </>}
+    </article>
+  )
+}
+
+function App() {
+  const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null)
+  const [activeMethod, setActiveMethod] = useState<Method>('TF-IDF')
+  const [query, setQuery] = useState('')
+  const [k1, setK1] = useState('1.2')
+  const [b, setB] = useState('0.75')
+  const [comparison, setComparison] = useState<SearchComparison | null>(null)
+  const [searched, setSearched] = useState(false)
+  const [searchVersion, setSearchVersion] = useState(0)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const requestId = useRef(0)
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const parsedK1 = Number(k1)
+    const parsedB = Number(b)
+    if (!k1.trim() || !b.trim() || !Number.isFinite(parsedK1) || parsedK1 < 0 || !Number.isFinite(parsedB) || parsedB < 0 || parsedB > 1) {
+      setError('Enter k1 as a non-negative number and b between 0 and 1.')
+      return
+    }
+    const currentRequest = ++requestId.current
+    setSearchVersion(currentRequest)
+    const trimmed = query.trim()
+    setError(null)
+    setComparison(null)
+    setSearched(Boolean(trimmed))
+    if (!trimmed) {
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    try {
+      const response = await movieRepository.compare(trimmed, 10, { k1: parsedK1, b: parsedB })
+      if (requestId.current === currentRequest) setComparison(response)
+    } catch {
+      if (requestId.current === currentRequest) setError('Search is unavailable. Please try again.')
+    } finally {
+      if (requestId.current === currentRequest) setLoading(false)
+    }
+  }
+
+  function handleTabKey(event: KeyboardEvent<HTMLButtonElement>) {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+    event.preventDefault()
+    const index = methods.indexOf(activeMethod)
+    const next = event.key === 'Home' ? methods[0] : event.key === 'End' ? methods[methods.length - 1] : methods[(index + (event.key === 'ArrowRight' ? 1 : methods.length - 1)) % methods.length]
+    setActiveMethod(next)
+    document.getElementById(`tab-${next}`)?.focus()
+  }
+
+  function methodResult(method: Method): MethodResult | null {
+    return comparison?.[method === 'TF-IDF' ? 'tfidf' : method === 'BM25' ? 'bm25' : 'dense'] ?? null
+  }
+
+  return (
+    <main className="app-shell">
+      <header className="app-header"><div><p className="overline">INFORMATION RETRIEVAL PROJECT · GROUP 5</p><h1>Movie search</h1></div>{movieRepository.mode === 'fixture' && <span className="preview-badge">Fixture preview</span>}</header>
+      {movieRepository.mode === 'fixture' && <p className="preview-note" role="note">Preview uses fictional sample records and a simple text filter. Rankings, scores and evaluation metrics will appear when retrieval and judgments are connected.</p>}
+
+      <section className="section search-section" aria-labelledby="search-title">
+        <div className="section-heading"><div><span className="section-number">01</span><h2 id="search-title">Search</h2></div></div>
+        <form className="search-form" onSubmit={handleSubmit}><label className="sr-only" htmlFor="query">Search movies</label><input id="query" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by plot, actor, or production company" /><button type="submit" disabled={loading}>{loading ? 'Searching…' : 'Search'}</button>
+          <fieldset className="bm25-config"><legend>BM25 configuration</legend><label htmlFor="k1">k1<input id="k1" type="number" min="0" step="any" required value={k1} onChange={(event) => setK1(event.target.value)} /></label><label htmlFor="b">b<input id="b" type="number" min="0" max="1" step="any" required value={b} onChange={(event) => setB(event.target.value)} /></label><span>Used for the next search.</span></fieldset>
+        </form>
+        {error && <p className="search-error" role="alert">{error}</p>}
+        <p className="helper">Search by plot, actor, production company or character. Newer movies may be absent from the dataset.</p>
+      </section>
+
+      <section className="section" aria-labelledby="evaluation-title">
+        <div className="section-heading"><div><span className="section-number">02</span><h2 id="evaluation-title">Evaluation</h2></div><p>Metrics require relevance judgments.</p></div>
+        <div className="comparison-grid evaluation-grid">{methods.map((method) => <EvaluationPanel key={method} method={method} evaluation={methodResult(method)?.evaluation ?? null} bm25Config={comparison?.bm25.config ?? null} />)}</div>
+      </section>
+
+      <section className="section" aria-labelledby="results-title" aria-live="polite">
+        <div className="section-heading"><div><span className="section-number">03</span><h2 id="results-title">Results</h2></div><p>{loading ? 'Searching…' : searched && comparison ? 'Results loaded' : 'Search to compare results'}</p></div>
+        {movieRepository.mode === 'fixture' && <p className="results-note">The lexical tabs show the same unranked fixture matches; dense search is unavailable in fixture preview.</p>}
+        <div className="results-tabs" role="tablist" aria-label="Retrieval method">
+          {methods.map((method) => <button key={method} type="button" role="tab" id={`tab-${method}`} aria-controls={`panel-${method}`} aria-selected={activeMethod === method} tabIndex={activeMethod === method ? 0 : -1} onClick={() => setActiveMethod(method)} onKeyDown={handleTabKey}>{method}{typeof methodResult(method)?.elapsed_ms === 'number' && <span className="retrieval-time">{methodResult(method)!.elapsed_ms!.toFixed(1)} ms</span>}</button>)}
+        </div>
+        {comparison && <p className="timing-note">Server retrieval time, excluding network and image loading.</p>}
+        {methods.map((method) => <ResultsPanel key={`${method}-${searchVersion}`} method={method} results={methodResult(method)?.hits ?? []} searched={searched && !loading && !error} onSelect={setSelectedMovie} active={activeMethod === method} unavailable={method === 'Dense' && (movieRepository.mode === 'fixture' || (comparison !== null && !comparison.dense.available))} />)}
+      </section>
+      <footer className="credits" aria-label="Credits">
+        <h2>Credits</h2>
+        <a href="https://www.themoviedb.org" target="_blank" rel="noreferrer"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="The Movie Database" /></a>
+        <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+      </footer>
+      {selectedMovie && <MovieDialog movie={selectedMovie} onClose={() => setSelectedMovie(null)} />}
+    </main>
+  )
+}
+
+export default App

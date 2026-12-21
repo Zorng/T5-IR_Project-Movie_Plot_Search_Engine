@@ -1,18 +1,31 @@
 # Frontend — React + TypeScript
 
-This folder will contain the browser interface. No frontend has been scaffolded yet.
+The Vite frontend sends one query to the FastAPI comparison endpoint and displays the TF-IDF, BM25 and dense rankings. Evaluation remains unavailable until applicable judgments are integrated.
 
-## Initial features
+## Run locally
 
-- Query input and search action.
-- Retrieval-method selection: Boolean, TF-IDF/cosine, and BM25.
-- Ranked movie cards showing title, overview, genres, source reference, and the returned score where appropriate.
-- Loading, no-results, and request-error states.
+Start the backend from the project root with a compatible index as described in the [backend guide](../backend/README.md). In a second terminal:
 
-Keep styling simple and readable. Accounts, saved movies, chat, and administrative pages are outside the initial scope.
+```sh
+cd application/frontend
+npm ci
+npm run dev
+```
 
-## Implementation guidelines
+Open the URL printed by Vite. In development, `/api` requests are proxied to `http://127.0.0.1:8000`, where the backend must be running. `npm run preview` uses the same proxy. For production, the Netlify build creates an `/api` proxy to the configured Render service.
 
-Keep search request/response types and the API client in a small dedicated module. Use the [application API agreement](../README.md) with the backend owner. Preserve the order returned by the backend; do not recompute or reorder ranking scores in the browser. Render movie text as text rather than injecting dataset HTML. Keep the API base URL configurable and never put secrets in frontend configuration.
+For frontend validation, run `npm run lint` and `npm run build`.
 
-Suggested implementation folders are `src/components/`, `src/api/`, and `src/types/`; create them when needed. Add `package.json`, a dependency lockfile, and verified install/development/build commands when initializing the application.
+## Repository
+
+`src/repository/index.ts` selects the API implementation of `MovieRepository`. It sends `query`, `limit` and BM25 parameters to `POST /api/search` and preserves the order returned for each method. If the request fails, the UI shows an error. To use the fictional preview without a backend, switch the export in `index.ts` to `fixtureRepository`; it uses an unranked text filter and no scores or metrics; dense retrieval is unavailable.
+
+## Deploy on Netlify
+
+The root `netlify.toml` configures the frontend base directory, build command, publish directory and Node version. In Netlify, set the build environment variable `RENDER_API_ORIGIN` to the Render service origin, for example `https://example.onrender.com`, without a path or trailing slash. This is a public backend URL, not a secret. The build checks it and writes `dist/_redirects`, forwarding `/api/*` to the same path on Render. Configure the variable for every deploy context that should reach the backend.
+
+Commit these files to the branch selected by Netlify. A normal local `npm run build` does not require this variable; the Netlify build fails clearly if it is missing or invalid. The proxy applies only on Netlify: `npm run dev` and `npm run preview` continue to use Vite’s local proxy. Netlify proxy requests can time out while a sleeping Render service wakes, so check the backend health URL if a request fails. For other static hosts, configure an equivalent `/api` reverse proxy.
+
+## Posters
+
+Result rows and movie details fetch poster URLs through the backend. Configure `TMDB_READ_ACCESS_TOKEN` on the backend as described in the [backend guide](../backend/README.md); the browser loads available images directly from TMDB. Missing posters and lookup failures show a placeholder. Fixture preview uses placeholders.

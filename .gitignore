@@ -2,11 +2,13 @@
 __pycache__/
 *.py[cod]
 .venv/
+.venv**
 venv/
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+.cache/huggingface/
 .coverage
 htmlcov/
 .ipynb_checkpoints/

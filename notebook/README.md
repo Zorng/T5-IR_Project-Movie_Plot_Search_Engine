@@ -2,12 +2,25 @@
 
 Use Jupyter notebooks for exploration, explanation, and reproducible experiments. Do not make the application depend on running a notebook.
 
+## Environment setup
+
+From the project root, create and install the shared package in the project environment:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -e '.[backend,dev,notebook]'
+```
+
+In VS Code, select the project’s `.venv/bin/python` as the Python interpreter and notebook kernel, then restart the kernel. The editable install makes `movie_search` available without manually adding `src` to `sys.path`. To check the current notebook kernel, run `import sys; print(sys.executable)`. Existing notebooks also require the input data and artifacts described below.
+
 ## Planned sequence
 
 1. [Data exploration](01_data_exploration.ipynb) inspects the source CSVs and reproduces the cleaned corpus. Follow the [data guide](../data/README.md#reproduce-the-preparation) to run it.
 2. [Preprocessing](02_preprocessing.ipynb) shows each tokenization rule on examples and the shared fixture. It needs only `data/fixtures/`.
 3. [Retrieval](03_retrieval.ipynb) builds the inverted index, runs Boolean queries, and saves and reloads a build on the shared fixture. TF-IDF/cosine and BM25 sections are planned.
 4. [Evaluation](04_evaluation.ipynb) compares TF-IDF and BM25 on the run files, tunes BM25 on development queries and runs the final comparison and error analysis. It needs the prepared corpus, the index build and the run files; its metric sections run once `data/judgments/qrels.csv` exists.
+5. [Dense retrieval](05_dense_retrieval.ipynb) demonstrates the MiniLM sentence encoder, exact cosine ranking and example searches on the standalone dense artifact. Install the `dense` extra and prepare the dense build first.
+6. [RAG evaluation](06_rag_evaluation.ipynb) runs the shared BM25-grounded generation pipeline and reviews answer relevance, record support, citations and insufficient-evidence handling. Prepare the lexical index and configure the generator using the [RAG setup guide](../src/movie_search/README.md#rag-pipeline-issue-9).
 
 Import reusable code from [movie_search](../src/movie_search/README.md) so the notebooks and application use the same functions.
 

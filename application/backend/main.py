@@ -1,0 +1,113 @@
+"""FastAPI comparison service over a prebuilt shared search index."""
+
+from contextlib import asynccontextmanager
+import logging
+import os
+from pathlib import Path
+from threading import Lock
+from time import perf_counter
+
+from fastapi import FastAPI, HTTPException, Request
+
+from movie_search.search import search
+from movie_search.storage import load_index
+
+from .posters import poster_url
+from .schemas import Bm25Result, ComparisonResponse, DenseResult, MethodResult, Movie, SearchHit, SearchRequest
+
+logger = logging.getLogger(__name__)
+
+
+def load_dense(build_dir: str, index):
+    # Keep dense dependencies optional when only lexical search is configured.
+    from movie_search.dense import load_dense_index
+
+    dense = load_dense_index(Path(build_dir), expected_corpus_id=index.corpus_id)
+    if set(dense.movie_ids) != set(index.records):
+        raise ValueError("Dense and lexical movie IDs differ")
+    return dense
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Set the build directory explicitly; never choose an arbitrary stale build.
+    build_dir = os.environ.get("MOVIE_SEARCH_INDEX_DIR")
+    app.state.index = None
+    if build_dir:
+        try:
+            app.state.index = load_index(Path(build_dir))
+        except (OSError, ValueError, KeyError, TypeError):
+            logger.exception("Could not load the configured index build")
+    else:
+        logger.warning("MOVIE_SEARCH_INDEX_DIR is not set; search is unavailable")
+    app.state.dense_index = None
+    app.state.dense_lock = Lock()
+    dense_dir = os.environ.get("MOVIE_SEARCH_DENSE_INDEX_DIR")
+    if dense_dir and app.state.index is not None:
+        try:
+            app.state.dense_index = load_dense(dense_dir, app.state.index)
+        except Exception:
+            logger.exception("Could not load the configured dense index or model")
+    elif not dense_dir:
+        logger.info("MOVIE_SEARCH_DENSE_INDEX_DIR is not set; dense search is unavailable")
+    yield
+    app.state.index = None
+    app.state.dense_index = None
+
+
+app = FastAPI(title="Movie Search API", lifespan=lifespan)
+
+
+@app.get("/health")
+def health(request: Request):
+    if request.app.state.index is None:
+        raise HTTPException(status_code=503, detail="Search index unavailable")
+    return {"status": "ready"}
+
+
+@app.get("/api/movies/{movie_id}/poster")
+def movie_poster(movie_id: str, request: Request):
+    index = request.app.state.index
+    if index is None:
+        raise HTTPException(status_code=503, detail="Search index unavailable")
+    if movie_id not in index.records:
+        raise HTTPException(status_code=404, detail="Movie not found")
+    return {"poster_url": poster_url(movie_id)}
+
+
+@app.post("/api/search", response_model=ComparisonResponse)
+def compare_search(payload: SearchRequest, request: Request):
+    index = request.app.state.index
+    if index is None:
+        raise HTTPException(status_code=503, detail="Search index unavailable")
+
+    def timed_search(method: str, search_index):
+        started = perf_counter()
+        results = search(payload.query, method, payload.limit, search_index,
+                         k1=payload.bm25.k1, b=payload.bm25.b)
+        return results, (perf_counter() - started) * 1000
+
+    def make_hits(results) -> list[SearchHit]:
+        return [SearchHit(movie=Movie.model_validate(index.records[row["movie_id"]]),
+                          score=row["score"]) for row in results]
+
+    dense_result = DenseResult(hits=[], available=False)
+    dense_index = request.app.state.dense_index
+    if dense_index is not None:
+        try:
+            # The encoder is shared across requests; serialize its use.
+            with request.app.state.dense_lock:
+                dense_rows, dense_elapsed_ms = timed_search("dense", dense_index)
+            dense_result = DenseResult(
+                hits=make_hits(dense_rows), elapsed_ms=dense_elapsed_ms, available=True,
+            )
+        except Exception:
+            logger.exception("Dense search failed")
+
+    tfidf_rows, tfidf_elapsed_ms = timed_search("tfidf", index)
+    bm25_rows, bm25_elapsed_ms = timed_search("bm25", index)
+    return ComparisonResponse(
+        tfidf=MethodResult(hits=make_hits(tfidf_rows), elapsed_ms=tfidf_elapsed_ms),
+        bm25=Bm25Result(hits=make_hits(bm25_rows), elapsed_ms=bm25_elapsed_ms, config=payload.bm25),
+        dense=dense_result,
+    )
