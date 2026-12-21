@@ -5,7 +5,9 @@ Run from the project root:
     python scripts/judgments.py <command> --help
 
 Commands, in the order they are used: find, pool, assign, sheets, collect,
-calibration, resolve, qrels, report, check.
+calibration, resolve, qrels, report, check. `extend` adds a later method's
+unjudged top results to existing pools for a supplementary round (sheets and
+collect with --kind supplement).
 """
 
 import argparse
@@ -110,6 +112,35 @@ def cmd_pool(args, p):
     print(f"wrote {len(rows)} pooled pairs for {len(chosen)} queries to {p['pools']}")
 
 
+def cmd_extend(args, p):
+    queries = {q["query_id"]: q for q in jd.load_queries(p["queries"])}
+    corpus = jd.load_corpus(need(p["corpus"], "processed corpus"))
+    pools = jd.read_csv(need(p["pools"], "pools.csv (run `pool` first)"))
+    pooled = jd.pool_pairs(pools)
+    added = []
+    for row in jd.read_csv(args.pairs):
+        key = (row["query_id"], row["movie_id"])
+        if row["query_id"] not in queries or row["movie_id"] not in corpus:
+            raise ValueError(f"unknown query or movie {key}")
+        if key in pooled:
+            raise ValueError(f"{key} is already pooled")
+        added.append({f: row[f] for f in jd.POOL_FIELDS})
+        pooled.add(key)
+    jd.write_csv(p["pools"], jd.POOL_FIELDS,
+                 sorted(pools + added, key=lambda r: (r["query_id"], r["movie_id"])))
+    meta = json.loads(p["meta"].read_text(encoding="utf-8")) if p["meta"].exists() else {}
+    for split in sorted({queries[r["query_id"]]["split"] for r in added}):
+        meta.setdefault(split, {}).setdefault("supplements", []).append({
+            "created": date.today().isoformat(),
+            "file": relative(args.pairs, args.root),
+            "sha256": jd.sha256_file(args.pairs),
+            "pairs": sum(queries[r["query_id"]]["split"] == split for r in added),
+            "reason": args.reason,
+        })
+    p["meta"].write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print(f"added {len(added)} pairs to {p['pools']}")
+
+
 def cmd_assign(args, p):
     if p["assignments"].exists() and not args.force:
         raise ValueError(f"{p['assignments']} exists; judgments depend on it (use --force to replace)")
@@ -143,6 +174,18 @@ def cmd_sheets(args, p):
                                        args.calibration_size, args.seed)
         for judge in args.judges:
             written[judge] = sample
+    elif args.kind == "supplement":
+        # Only pooled movies the assigned judge has not graded yet.
+        graded = {(r["judge"], r["query_id"], r["movie_id"]) for r in read_optional(p["annotations"])}
+        for assignment in jd.read_csv(need(p["assignments"], "assignments.csv (run `assign` first)")):
+            query_id = assignment["query_id"]
+            if args.split != "all" and by_id[query_id]["split"] != args.split:
+                continue
+            for judge in (assignment["judge_a"], assignment["judge_b"]):
+                pairs = [(query_id, r["movie_id"]) for r in pools if r["query_id"] == query_id
+                         and (judge, query_id, r["movie_id"]) not in graded]
+                if pairs:
+                    written.setdefault(judge, []).extend(pairs)
     else:  # third
         if not args.judges:
             raise ValueError("--judges is required for third-judge sheets")
@@ -168,7 +211,7 @@ def cmd_collect(args, p):
     for sheet in args.sheets:
         judge = Path(sheet).stem
         rows = jd.read_sheet(sheet, judge)
-        if args.kind == "main":
+        if args.kind in ("main", "supplement"):
             # A sheet may cover only some queries (for example development first),
             # but every query it contains must be assigned to this judge and complete.
             assigned = {a["query_id"] for a in assignments if judge in (a["judge_a"], a["judge_b"])}
@@ -176,6 +219,8 @@ def cmd_collect(args, p):
             if in_sheet - assigned:
                 raise ValueError(f"{sheet}: queries not assigned to {judge}: {sorted(in_sheet - assigned)}")
             expected = {k for k in pooled if k[0] in in_sheet}
+            if args.kind == "supplement":  # earlier grades of this judge already cover the rest
+                expected -= {(r["query_id"], r["movie_id"]) for r in existing if r["judge"] == judge}
             have = {(r["query_id"], r["movie_id"]) for r in rows}
             if expected - have:
                 raise ValueError(f"{sheet}: {len(expected - have)} pooled movies have no grade, "
@@ -292,13 +337,18 @@ def build_parser():
     s.add_argument("--seed", type=int, default=0)
     s.set_defaults(func=cmd_pool)
 
+    s = sub.add_parser("extend", help="add supplementary pairs to existing pools")
+    s.add_argument("pairs", type=Path, help="CSV with query_id,movie_id,sources,best_rank")
+    s.add_argument("--reason", required=True, help="why the pairs are added, recorded in pools_meta.json")
+    s.set_defaults(func=cmd_extend)
+
     s = sub.add_parser("assign", help="assign two judges to every query")
     s.add_argument("--judges", nargs="+", default=["j1", "j2", "j3", "j4", "j5"])
     s.add_argument("--force", action="store_true")
     s.set_defaults(func=cmd_assign)
 
     s = sub.add_parser("sheets", help="write blank judging sheets")
-    s.add_argument("--kind", choices=["main", "calibration", "third"], default="main")
+    s.add_argument("--kind", choices=["main", "calibration", "third", "supplement"], default="main")
     s.add_argument("--split", choices=["development", "final", "all"], default="all")
     s.add_argument("--judges", nargs="+")
     s.add_argument("--calibration-queries", nargs="+", default=["q01", "q03"])
@@ -309,7 +359,7 @@ def build_parser():
 
     s = sub.add_parser("collect", help="validate filled sheets and append them to annotations.csv")
     s.add_argument("sheets", nargs="+", help="filled sheets, named <judge>.csv")
-    s.add_argument("--kind", choices=["main", "third"], default="main")
+    s.add_argument("--kind", choices=["main", "third", "supplement"], default="main")
     s.set_defaults(func=cmd_collect)
 
     s = sub.add_parser("calibration", help="agreement of the filled calibration sheets")

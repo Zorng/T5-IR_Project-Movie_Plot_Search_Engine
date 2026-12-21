@@ -404,6 +404,45 @@ class EndToEndTests(unittest.TestCase):
         self.assertIn("## Judgment coverage", report)
         self.assertIn("A movie missing from `qrels.csv` is unjudged", report)
 
+    def test_supplementary_round(self):
+        runs = ["--run", f"tfidf={self.run_dir / 'tfidf.csv'}", "--run", f"bm25={self.run_dir / 'bm25.csv'}"]
+        self.assertEqual(self.run_cli("pool", "--split", "development", *runs, "--random-n", "2")[0], 0)
+        self.assertEqual(self.run_cli("assign")[0], 0)
+        self.assertEqual(self.run_cli("sheets", "--kind", "main", "--split", "development")[0], 0)
+        main = sorted((self.folder / "sheets" / "main").glob("*.csv"))
+        for sheet in main:
+            self.fill(sheet, sheet.stem)  # no skew: judges agree
+        self.assertEqual(self.run_cli("collect", *map(str, main))[0], 0)
+        self.assertEqual(self.run_cli("resolve")[0], 0)
+        self.assertEqual(self.run_cli("qrels", "--split", "development")[0], 0)
+        before = len(jd.read_csv(self.folder / "qrels.csv"))
+
+        # a later method's unjudged movies for q01
+        pooled = jd.pool_pairs(jd.read_csv(self.folder / "pools.csv"))
+        extra = [m for m in sorted(jd.load_corpus(FIXTURE)) if ("q01", m) not in pooled][:2]
+        pairs = self.root / "supplement.csv"
+        jd.write_csv(pairs, jd.POOL_FIELDS,
+                     [{"query_id": "q01", "movie_id": m, "sources": "dense", "best_rank": 1} for m in extra])
+        self.assertEqual(self.run_cli("extend", str(pairs), "--reason", "test")[0], 0)
+        self.assertEqual(self.run_cli("extend", str(pairs), "--reason", "test")[0], 1)  # already pooled
+        meta = json.loads((self.folder / "pools_meta.json").read_text())
+        self.assertEqual(meta["development"]["supplements"][0]["pairs"], 2)
+        self.assertEqual(self.run_cli("qrels", "--split", "development")[0], 1)  # new pairs not judged
+
+        self.assertEqual(self.run_cli("sheets", "--kind", "supplement", "--split", "development")[0], 0)
+        sheets = sorted((self.folder / "sheets" / "supplement").glob("*.csv"))
+        assignment = next(a for a in jd.read_csv(self.folder / "assignments.csv") if a["query_id"] == "q01")
+        self.assertEqual({s.stem for s in sheets}, {assignment["judge_a"], assignment["judge_b"]})
+        for sheet in sheets:
+            self.assertEqual({(r["query_id"], r["movie_id"]) for r in jd.read_csv(sheet)},
+                             {("q01", m) for m in extra})
+            self.fill(sheet, sheet.stem)
+        code, output = self.run_cli("collect", "--kind", "supplement", *map(str, sheets))
+        self.assertEqual(code, 0, output)
+        self.assertEqual(self.run_cli("resolve")[0], 0)
+        self.assertEqual(self.run_cli("qrels", "--split", "development")[0], 0)
+        self.assertEqual(len(jd.read_csv(self.folder / "qrels.csv")), before + 2)
+
 
 if __name__ == "__main__":
     unittest.main()

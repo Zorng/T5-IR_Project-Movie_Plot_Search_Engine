@@ -31,6 +31,89 @@
         "sha256": "aa566beeeacae40ee9476b863ef266eb054a312141f6648325fb04c9a6661c3c"
       }
     },
+    "seed": 0,
+    "supplements": [
+      {
+        "created": "2026-12-21",
+        "file": "data/judgments/supplement_development.csv",
+        "pairs": 116,
+        "reason": "dense was added after development pooling and BM25 b changed from 0.75 to 0.5; their unjudged top-15 movies are judged before development scores are reported",
+        "sha256": "8443e175cb4f2737d712dcb1e522a87782f9c27c149f6e562290cdfd0519c6d5"
+      }
+    ]
+  },
+  "final": {
+    "boolean_cap": 20,
+    "boolean_run": {
+      "path": "artifacts/runs/boolean.csv",
+      "sha256": "20e688e0b51065b6f877a7f6d8e5b86ad8547d94c6e22d06a9e362296e5a2631"
+    },
+    "boolean_sampled": [
+      "q11",
+      "q12",
+      "q13",
+      "q14",
+      "q15",
+      "q16",
+      "q17",
+      "q18",
+      "q19",
+      "q20",
+      "q22",
+      "q23",
+      "q24"
+    ],
+    "boolean_set_sizes": {
+      "q11": 198,
+      "q12": 53,
+      "q13": 46,
+      "q14": 108,
+      "q15": 70,
+      "q16": 43,
+      "q17": 53,
+      "q18": 97,
+      "q19": 81,
+      "q20": 84,
+      "q21": 10,
+      "q22": 74,
+      "q23": 118,
+      "q24": 24
+    },
+    "corpus_sha256": "539af9deb95e0b1320a6d854302b516e6052fb20b15f629447b0567debd96657",
+    "created": "2026-12-21",
+    "depth": 15,
+    "manual_file": null,
+    "queries": [
+      "q11",
+      "q12",
+      "q13",
+      "q14",
+      "q15",
+      "q16",
+      "q17",
+      "q18",
+      "q19",
+      "q20",
+      "q21",
+      "q22",
+      "q23",
+      "q24"
+    ],
+    "random_n": 5,
+    "runs": {
+      "bm25": {
+        "path": "artifacts/runs/bm25.csv",
+        "sha256": "4d21ddc78d3e5246bf439d8ff2a2d7211556378ad11a6208a90dbe04d0ec0909"
+      },
+      "dense": {
+        "path": "artifacts/runs/dense.csv",
+        "sha256": "ecc2cae4d49655343c0712c9459029f876d3d82ccd5d888c82a942acfdf388ec"
+      },
+      "tfidf": {
+        "path": "artifacts/runs/tfidf.csv",
+        "sha256": "5e87b4fc6b9ebb6128cb46c15366ef19187efaa1394a33554efed1968c085374"
+      }
+    },
     "seed": 0
   }
 }
