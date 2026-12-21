@@ -2,7 +2,7 @@
 
 This protocol fixes how queries are judged and how retrieval results are scored, so that Boolean, TF-IDF and BM25 (and any later method) are compared on the same evidence. It follows the Session 4 test-collection concepts: queries, documents and graded relevance judgments, scored with Precision, Recall, F1 and NDCG.
 
-Scope: query design, relevance judgments and the evaluation design. Producing the labels, implementing the metrics, running retrieval experiments and evaluating RAG answers are separate tasks. Nothing here is a judgment: no `qrels.csv` exists yet, and unjudged pairs are never filled with zeros.
+Scope: query design, relevance judgments and the evaluation design. Producing the labels, implementing the metrics, running retrieval experiments and evaluating RAG answers are separate tasks. The resulting judgments are in `qrels.csv`, and their scope, coverage and agreement are in [`report.md`](report.md). Unjudged pairs are never filled with zeros.
 
 File formats are in the [data guide](../README.md#evaluation-data). Judges are identified as `j1`–`j5`; the coordinator keeps the mapping to people outside the repository.
 
@@ -174,6 +174,7 @@ All five team members judge (`j1`–`j5`). Files live in this folder and are cre
 | `annotations.csv` | Every raw grade from every judge (long format) | `query_id`, `movie_id`, `judge`, `grade`, `note` |
 | `resolutions.csv` | One row for each disagreement with its final decision | `query_id`, `movie_id`, `grades` (`j1=2;j4=0;j3=1`), `method`, `final_grade`, `rationale` |
 | `calibration_log.md` | Calibration results and every rubric clarification | n/a |
+| `report.md` | Generated judged scope, agreement, coverage and flags (see the [labeling runbook](labeling.md)) | n/a |
 | `qrels.csv` | Final resolved grades | `query_id`, `movie_id`, `relevance` |
 
 Raw annotations are never overwritten: corrections are new rows with a note, and `resolutions.csv` records changes of decision.
