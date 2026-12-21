@@ -9,6 +9,7 @@ This is the home of the shared Python retrieval code. [Corpus preparation](corpu
 | `boolean.py` | AND, OR, and NOT over a documented document universe |
 | `tfidf.py` | TF-IDF vectors, norms, and cosine scoring |
 | `bm25.py` | BM25 scoring with explicit `k1` and `b` parameters |
+| `dense.py` | MiniLM sentence embeddings, exact cosine ranking and standalone dense artifacts |
 | `evaluation.py` | NDCG@k, Precision@k, Recall@k, and F1@k under declared judgment rules |
 | `storage.py` | Save/load versioned search artifacts and validate compatibility |
 | `search.py` | Coordinate retrieval and provide a common entry point |
@@ -97,19 +98,42 @@ Helpers: `term_postings(term)` (sorted IDs, `[]` for an unknown term), `document
 
 Checks are in [`tests/test_indexing.py`](../../tests/test_indexing.py), [`tests/test_boolean.py`](../../tests/test_boolean.py) and [`tests/test_storage.py`](../../tests/test_storage.py).
 
-## Planned shared interface contract
+## Dense retrieval (Issue #23)
 
-These signatures and examples are proposed interfaces, not implemented Python functions or HTTP endpoints. `MovieRecord` refers to the schema in [data/README.md](../../data/README.md). The implementation task will define concrete classes and artifact formats while preserving this behavior.
+[`dense.py`](dense.py) implements the sentence-encoder approach from Lesson 8 using [sentence-transformers/all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), pinned to revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`. Install the optional `dense` dependencies through the project package configuration.
+
+`build_dense_document(record)` joins the trimmed title and overview with a newline. Each movie receives one 384-dimensional `float32` vector, using the encoder's mean pooling and L2 normalization. Queries are trimmed and encoded by the same model. The model receives plain text. It truncates inputs beyond 256 word pieces. The build stores vectors in ascending string movie-ID order and includes the corresponding readable movie records, so dense search can load independently of the lexical index.
+
+`DenseIndex.rank(query, limit)` computes cosine similarity as the dot product between unit vectors and returns at most `limit` results in descending score order, using ascending string movie ID for ties. An empty query, a query without letters or digits, or an empty corpus returns an empty list. Dense retrieval can return weakly related candidates because it ranks every movie with a valid vector. Cosine values belong to the dense ranking's own score scale.
+
+```python
+from pathlib import Path
+from movie_search.corpus import sha256_file
+from movie_search.dense import dense_build_id, load_dense_index
+from movie_search.search import search
+
+corpus_id = sha256_file(Path("data/processed/movies.jsonl"))
+index = load_dense_index(Path("artifacts") / dense_build_id(corpus_id), expected_corpus_id=corpus_id)
+results = search("ironman", "dense", 5, index)
+```
+
+The [artifact guide](../../artifacts/README.md#build-the-standalone-dense-index) documents the build, artifact checks and rebuild command. [Notebook 05](../../notebook/05_dense_retrieval.ipynb) demonstrates the embeddings and rankings. [`tests/test_dense.py`](../../tests/test_dense.py) checks the document/ID alignment, cosine ordering and artifact validation using deterministic test vectors, without downloading a model.
+
+The model is trained primarily on English text. Vocabulary mismatch and paraphrased plot queries can benefit from sentence similarity, although exact names, joined spellings and rare terms still need evaluation. Cast, company and character metadata only affect this method when the title or overview contains the relevant information. Application integration and judged comparisons belong to Issues #24 and #25.
+
+## Shared interface contract
+
+These Python signatures describe the common retrieval interface. `MovieRecord` refers to the schema in [data/README.md](../../data/README.md).
 
 ```python
 build_document(record: MovieRecord) -> str
 preprocess(text: str, config: PreprocessConfig) -> list[str]
-search(query: str, method: str, limit: int, index: SearchIndex) -> list[SearchResult]
+search(query: str, method: str, limit: int, index: SearchIndex | DenseIndex) -> list[SearchResult]
 ```
 
 `build_document` combines the readable fields exactly as specified in the data contract. `preprocess` returns normalized tokens in order, retaining repetitions; documents and query operands use the same versioned configuration. The exact tokenization, stop-word, and stemming settings are decided and recorded in the preprocessing task. The index stores that configuration, the corpus/build identifier, records, and sorted postings of string movie IDs; the backend loads a compatible index once and passes it to `search`.
 
-- Supported `method` values: `boolean`, `tfidf`, and `bm25`. `query` is a string. TF-IDF and BM25 take free text; Boolean takes explicit infix `AND`, `OR`, `NOT` and parentheses. Operators are uppercase, with precedence `NOT` > `AND` > `OR`; parentheses override precedence. A term is an unquoted operand that preprocessing must turn into exactly one token. Reject implicit operators, empty parentheses, unbalanced parentheses, missing operands, and operands producing zero or multiple tokens as invalid Boolean syntax. `NOT` complements against the IDs in the indexed corpus.
+- Supported `method` values: `boolean`, `tfidf`, `bm25`, and `dense`. `query` is a string. TF-IDF and BM25 take free text with a `SearchIndex`; dense takes free text with a `DenseIndex`. Boolean takes explicit infix `AND`, `OR`, `NOT` and parentheses. Operators are uppercase, with precedence `NOT` > `AND` > `OR`; parentheses override precedence. A term is an unquoted operand that preprocessing must turn into exactly one token. Reject implicit operators, empty parentheses, unbalanced parentheses, missing operands, and operands producing zero or multiple tokens as invalid Boolean syntax. `NOT` complements against the IDs in the indexed corpus.
 - `limit` is a positive integer, default 10 at the caller; return at most that many results. Reject invalid limits. Empty or whitespace-only queries, and free-text queries with no tokens after preprocessing, return an empty list. Unsupported methods and invalid Boolean syntax raise distinct validation errors for the backend to translate into client errors; no matches returns an empty list.
 - Every result contains `movie_id`, `title`, `overview`, `genres`, `production_companies`, `producers`, `top_cast`, `character_names`, and `budget` copied from its record. Ranked results also contain a numeric `score`; Boolean results omit `score`. TF-IDF and BM25 return positive-scoring matches only. Rank by descending full-precision score, then ascending lexicographic `movie_id`; Boolean results use ascending lexicographic `movie_id`. Apply the limit after ordering. Keep full precision internally and round only in the display layer.
 
@@ -136,7 +160,7 @@ These examples assume the configured preprocessing preserves `space` and `travel
 
 The files `ranking.py`, `tfidf.py`, `bm25.py`, `evaluation.py`, and `runs.py` contain the ranking, evaluation, and run-file functions. They are tested using hand-calculated examples.
 
-The scorers take tokens from the shared `preprocess()` and read the shared index directly (`index.postings`, `index.document_lengths`, `index.num_documents`); `tests/test_ranked_index.py` checks this on the fixture. `search.py` implements the shared `search(query, method, limit, index)` contract above for `boolean`, `tfidf` and `bm25`: results copy the record's display fields, ranked results add the full-precision `score`, an unsupported method raises `UnsupportedMethodError` and invalid Boolean syntax raises `BooleanSyntaxError` (both `ValueError`s). BM25's `k1` and `b` can be passed as keyword arguments. TF-IDF document norms are computed once per loaded index and reused.
+The lexical scorers take tokens from the shared `preprocess()` and read the shared index directly (`index.postings`, `index.document_lengths`, `index.num_documents`); `tests/test_ranked_index.py` checks this on the fixture. `search.py` implements the shared `search(query, method, limit, index)` contract above: results copy the record's display fields, ranked results add the full-precision `score`, an unsupported method raises `UnsupportedMethodError` and invalid Boolean syntax raises `BooleanSyntaxError` (both `ValueError`s). BM25's `k1` and `b` can be passed as keyword arguments. TF-IDF document norms are computed once per loaded index and reused.
 
 **Inputs**
 

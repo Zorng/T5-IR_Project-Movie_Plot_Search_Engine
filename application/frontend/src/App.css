@@ -58,3 +58,6 @@
 .movie-overview, .movie-genres { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .movie-overview { margin-top: 6px; }
 .movie-score { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.evaluation-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media(max-width: 1000px) { .evaluation-grid { grid-template-columns: 1fr; } }

@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
+    monkeypatch.delenv("MOVIE_SEARCH_DENSE_INDEX_DIR", raising=False)
     with (ROOT / "data/fixtures/movies.jsonl").open(encoding="utf-8") as file:
         records = [json.loads(line) for line in file if line.strip()]
     build = tmp_path / "build"
@@ -126,3 +127,69 @@ def test_poster_rejects_untrusted_path(client, monkeypatch):
     monkeypatch.setattr(posters, "urlopen", lambda *args, **kwargs: BytesIO(b'{"poster_path": "//other.example/a.jpg"}'))
     assert client.get("/api/movies/1/poster").json() == {"poster_url": None}
     posters._lookup.cache_clear()
+
+
+def test_dense_result_uses_saved_index_and_leaves_lexical_search_working(tmp_path, monkeypatch):
+    np = pytest.importorskip("numpy")
+    from application.backend import main
+    from movie_search.dense import build_dense_index, save_dense_index
+
+    class FakeEncoder:
+        def encode(self, texts, *, progress=False):
+            vectors = np.zeros((len(texts), 384), dtype=np.float32)
+            vectors[:, 0] = 1
+            return vectors
+
+    with (ROOT / "data/fixtures/movies.jsonl").open(encoding="utf-8") as file:
+        records = [json.loads(line) for line in file if line.strip()]
+    lexical_dir = tmp_path / "lexical"
+    dense_dir = tmp_path / "dense"
+    save_index(build_index(records, corpus_id="fixture"), lexical_dir)
+    save_dense_index(build_dense_index(records, "fixture", FakeEncoder()), dense_dir)
+    monkeypatch.setenv("MOVIE_SEARCH_INDEX_DIR", str(lexical_dir))
+    monkeypatch.setenv("MOVIE_SEARCH_DENSE_INDEX_DIR", str(dense_dir))
+    monkeypatch.setattr("movie_search.dense.MiniLMEncoder", FakeEncoder)
+    with TestClient(app) as test_client:
+        result = test_client.post("/api/search", json={"query": "space", "limit": 3}).json()
+        assert result["dense"]["available"] is True
+        assert len(result["dense"]["hits"]) == 3
+        assert all(hit["score"] == pytest.approx(1.0) for hit in result["dense"]["hits"])
+        assert result["tfidf"]["hits"] and result["bm25"]["hits"]
+        assert test_client.post("/api/search", json={"query": " "}).json()["dense"]["hits"] == []
+
+    monkeypatch.setattr(main, "load_dense", lambda *_: (_ for _ in ()).throw(ValueError("incompatible")))
+    with TestClient(app) as test_client:
+        result = test_client.post("/api/search", json={"query": "space"}).json()
+        assert result["dense"] == {"hits": [], "evaluation": None, "available": False}
+        assert result["tfidf"]["hits"] and result["bm25"]["hits"]
+
+
+def test_dense_inference_failure_preserves_lexical_results(client):
+    from application.backend.main import app
+
+    app.state.dense_index = object()
+    # An invalid index simulates a runtime error from the dense search path.
+    result = client.post("/api/search", json={"query": "space"}).json()
+    assert result["dense"]["available"] is False
+    assert result["dense"]["hits"] == []
+    assert result["tfidf"]["hits"] and result["bm25"]["hits"]
+
+
+def test_dense_artifact_must_match_lexical_corpus(tmp_path, monkeypatch):
+    np = pytest.importorskip("numpy")
+    from application.backend.main import load_dense
+    from movie_search.dense import build_dense_index, save_dense_index
+
+    class FakeEncoder:
+        def encode(self, texts, *, progress=False):
+            vectors = np.zeros((len(texts), 384), dtype=np.float32)
+            vectors[:, 0] = 1
+            return vectors
+
+    with (ROOT / "data/fixtures/movies.jsonl").open(encoding="utf-8") as file:
+        records = [json.loads(line) for line in file if line.strip()]
+    dense_dir = tmp_path / "dense"
+    save_dense_index(build_dense_index(records, "different-corpus", FakeEncoder()), dense_dir)
+    monkeypatch.setattr("movie_search.dense.MiniLMEncoder", FakeEncoder)
+    with pytest.raises(ValueError, match="corpus fingerprint"):
+        load_dense(str(dense_dir), build_index(records, corpus_id="fixture"))
