@@ -1,0 +1,82 @@
+query_id,movie_id,grades,method,final_grade,rationale
+q01,192577,j1=3;j2=2;j4=1,discussion_median,2,No group discussion held (time); coordinator applied the median of the three grades.
+q01,36696,j1=0;j2=2;j5=2,discussion_median,2,No group discussion held (time); coordinator applied the median of the three grades.
+q01,49529,j1=2;j2=1;j3=1,discussion_median,1,No group discussion held (time); coordinator applied the median of the three grades.
+q01,568,j1=2;j2=3;j4=3,third_judge_median,3,
+q01,6795,j1=3;j2=2;j5=3,third_judge_median,3,
+q01,698,j1=0;j2=1;j3=2,discussion_median,1,No group discussion held (time); coordinator applied the median of the three grades.
+q01,7453,j1=1;j2=2;j4=2,discussion_median,2,No group discussion held (time); coordinator applied the median of the three grades.
+q01,811,j1=1;j2=2;j5=2,discussion_median,2,No group discussion held (time); coordinator applied the median of the three grades.
+q01,81796,j1=1;j2=2;j3=2,discussion_median,2,No group discussion held (time); coordinator applied the median of the three grades.
+q01,9016,j1=3;j2=2;j4=2,third_judge_median,2,
+q02,10195,j3=2;j4=1;j1=2,discussion_median,2,No group discussion held (time); coordinator applied the median of the three grades.
+q02,75,j3=3;j4=2;j2=3,third_judge_median,3,
+q02,928,j3=0;j4=1;j1=0,third_judge_median,0,
+q03,12257,j1=0;j5=1;j2=0,third_judge_median,0,
+q03,150211,j1=0;j5=1;j2=1,third_judge_median,1,
+q03,210577,j1=1;j5=2;j2=2,discussion_median,2,No group discussion held (time); coordinator applied the median of the three grades.
+q03,30315,j1=2;j5=0;j3=0,discussion_median,0,No group discussion held (time); coordinator applied the median of the three grades.
+q03,362765,j1=1;j5=2;j4=2,discussion_median,2,No group discussion held (time); coordinator applied the median of the three grades.
+q03,462,j1=0;j5=1;j2=0,third_judge_median,0,
+q03,51130,j1=2;j5=1;j3=2,discussion_median,2,No group discussion held (time); coordinator applied the median of the three grades.
+q03,5137,j1=1;j5=2;j4=2,discussion_median,2,No group discussion held (time); coordinator applied the median of the three grades.
+q03,65754,j1=2;j5=3;j2=3,third_judge_median,3,
+q03,9389,j1=0;j5=3;j3=3,discussion_median,3,No group discussion held (time); coordinator applied the median of the three grades.
+q04,11217,j2=1;j3=2;j1=2,discussion_median,2,No group discussion held (time); coordinator applied the median of the three grades.
+q04,119657,j2=0;j3=1;j5=0,third_judge_median,0,
+q04,290751,j2=2;j3=1;j1=1,discussion_median,1,No group discussion held (time); coordinator applied the median of the three grades.
+q04,39303,j2=2;j3=3;j5=3,third_judge_median,3,
+q04,573,j2=2;j3=3;j1=3,third_judge_median,3,
+q05,10781,j4=2;j5=1;j1=2,discussion_median,2,No group discussion held (time); coordinator applied the median of the three grades.
+q05,114635,j4=2;j5=1;j1=2,discussion_median,2,No group discussion held (time); coordinator applied the median of the three grades.
+q05,12703,j4=1;j5=2;j2=1,discussion_median,1,No group discussion held (time); coordinator applied the median of the three grades.
+q05,137955,j4=2;j5=1;j3=1,discussion_median,1,No group discussion held (time); coordinator applied the median of the three grades.
+q05,208134,j4=3;j5=2;j1=2,third_judge_median,2,
+q05,291362,j4=1;j5=2;j2=1,discussion_median,1,No group discussion held (time); coordinator applied the median of the three grades.
+q05,76617,j4=2;j5=1;j3=2,discussion_median,2,No group discussion held (time); coordinator applied the median of the three grades.
+q05,83770,j4=1;j5=3;j1=2,discussion_median,2,No group discussion held (time); coordinator applied the median of the three grades.
+q06,11887,j1=1;j3=3;j5=3,discussion_median,3,No group discussion held (time); coordinator applied the median of the three grades.
+q06,13342,j1=1;j3=3;j4=3,discussion_median,3,No group discussion held (time); coordinator applied the median of the three grades.
+q06,14054,j1=0;j3=2;j5=2,discussion_median,2,No group discussion held (time); coordinator applied the median of the three grades.
+q06,16996,j1=0;j3=2;j4=2,discussion_median,2,No group discussion held (time); coordinator applied the median of the three grades.
+q06,228550,j1=0;j3=1;j5=0,third_judge_median,0,
+q06,272693,j1=2;j3=3;j4=3,third_judge_median,3,
+q06,309809,j1=0;j3=1;j5=0,third_judge_median,0,
+q06,328387,j1=1;j3=2;j2=2,discussion_median,2,No group discussion held (time); coordinator applied the median of the three grades.
+q06,41233,j1=0;j3=1;j4=1,third_judge_median,1,
+q06,57214,j1=3;j3=2;j5=2,third_judge_median,2,
+q06,60421,j1=0;j3=2;j2=1,discussion_median,1,No group discussion held (time); coordinator applied the median of the three grades.
+q06,85350,j1=1;j3=3;j4=2,discussion_median,2,No group discussion held (time); coordinator applied the median of the three grades.
+q06,9276,j1=2;j3=1;j5=1,discussion_median,1,No group discussion held (time); coordinator applied the median of the three grades.
+q07,10013,j2=1;j4=2;j3=1,discussion_median,1,No group discussion held (time); coordinator applied the median of the three grades.
+q07,11232,j2=2;j4=3;j1=2,third_judge_median,2,
+q07,11687,j2=1;j4=2;j3=1,discussion_median,1,No group discussion held (time); coordinator applied the median of the three grades.
+q07,16633,j2=1;j4=2;j1=1,discussion_median,1,No group discussion held (time); coordinator applied the median of the three grades.
+q07,243938,j2=3;j4=2;j3=3,third_judge_median,3,
+q07,24420,j2=1;j4=2;j5=1,discussion_median,1,No group discussion held (time); coordinator applied the median of the three grades.
+q07,9562,j2=1;j4=2;j1=1,discussion_median,1,No group discussion held (time); coordinator applied the median of the three grades.
+q08,10822,j2=1;j5=0;j4=1,third_judge_median,1,
+q08,11137,j2=2;j5=3;j3=3,third_judge_median,3,
+q08,29371,j2=2;j5=3;j4=3,third_judge_median,3,
+q08,68724,j2=1;j5=0;j1=1,third_judge_median,1,
+q09,11908,j1=3;j4=2;j2=3,third_judge_median,3,
+q09,1272,j1=0;j4=1;j2=0,third_judge_median,0,
+q09,17264,j1=3;j4=2;j5=2,third_judge_median,2,
+q09,1956,j1=3;j4=2;j2=3,third_judge_median,3,
+q09,22102,j1=0;j4=1;j3=0,third_judge_median,0,
+q09,22267,j1=0;j4=1;j5=0,third_judge_median,0,
+q09,48382,j1=0;j4=1;j2=1,third_judge_median,1,
+q09,81390,j1=3;j4=2;j3=2,third_judge_median,2,
+q09,9387,j1=0;j4=1;j5=1,third_judge_median,1,
+q09,94329,j1=0;j4=1;j2=1,third_judge_median,1,
+q10,10481,j3=2;j5=1;j4=0,discussion_median,1,No group discussion held (time); coordinator applied the median of the three grades.
+q10,14317,j3=1;j5=0;j1=0,third_judge_median,0,
+q10,227783,j3=2;j5=1;j4=1,discussion_median,1,No group discussion held (time); coordinator applied the median of the three grades.
+q10,228161,j3=1;j5=0;j1=1,third_judge_median,1,
+q10,24264,j3=1;j5=0;j4=0,third_judge_median,0,
+q10,272726,j3=2;j5=1;j1=1,discussion_median,1,No group discussion held (time); coordinator applied the median of the three grades.
+q10,297100,j3=1;j5=0;j2=0,third_judge_median,0,
+q10,3050,j3=1;j5=0;j4=0,third_judge_median,0,
+q10,4935,j3=1;j5=0;j1=0,third_judge_median,0,
+q10,59981,j3=1;j5=0;j2=0,third_judge_median,0,
+q10,7484,j3=2;j5=1;j4=2,discussion_median,2,No group discussion held (time); coordinator applied the median of the three grades.

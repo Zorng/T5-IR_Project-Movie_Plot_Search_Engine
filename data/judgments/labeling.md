@@ -84,3 +84,17 @@ These limits come from the protocol and are repeated in `report.md`:
 - Methods that fed the pool have a small advantage. A method added later needs its top 15 pooled and judged first.
 - The `report` command flags any method whose mean `judged@10` is below 0.9, queries with fewer than three relevant movies, queries with no relevant movie (excluded from averages) and any development/final pair whose relevant sets overlap.
 - Comparisons hold only for these queries, this corpus snapshot (recorded by its SHA-256 in `pools_meta.json`) and this pool.
+
+## Deviations from the protocol
+
+Of the 81 disagreements, 41 were settled by the median of three judges. For the other 40, whose
+three grades crossed the relevance threshold or spanned two or more grades, the planned
+three-judge discussion was not held because of the deadline. The coordinator used the median of
+the three independent grades instead (method `discussion_median` in `resolutions.csv`, with this
+stated in the rationale). These 40 grades are less reliable than the rest. 23 of them are
+relevant (grade 2 or 3), about 10% of all judged pairs.
+
+# Calibration log
+
+All five judges (j1–j5) graded the same 24 movies independently (12 each for q01 and q03).
+Binary kappa 0.75 and weighted kappa 0.83 (target 0.6), so the rubric was not changed.

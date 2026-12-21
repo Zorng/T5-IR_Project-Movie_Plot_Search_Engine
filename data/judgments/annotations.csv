@@ -1,0 +1,566 @@
+query_id,movie_id,judge,grade,note
+q01,113947,j1,0,
+q01,6795,j1,3,
+q01,9016,j1,3,
+q01,605,j1,0,
+q01,36696,j1,0,
+q01,49047,j1,3,
+q01,7450,j1,1,
+q01,125263,j1,0,
+q01,698,j1,0,
+q01,302,j1,0,
+q01,93856,j1,0,
+q01,11260,j1,1,
+q01,9504,j1,0,
+q01,15976,j1,0,
+q01,335866,j1,0,
+q01,1590,j1,0,
+q01,163,j1,0,
+q01,286217,j1,3,
+q01,81796,j1,1,
+q01,811,j1,1,
+q01,7453,j1,1,
+q01,20764,j1,0,
+q01,49529,j1,2,
+q01,568,j1,2,
+q01,192577,j1,3,
+q01,1900,j1,0,
+q03,11954,j1,0,
+q03,462,j1,0,
+q03,12403,j1,0,
+q03,210577,j1,1,
+q03,30315,j1,2,
+q03,34016,j1,0,
+q03,56715,j1,0,
+q03,31166,j1,3,
+q03,6973,j1,3,
+q03,51130,j1,2,
+q03,65754,j1,2,
+q03,61012,j1,1,
+q03,15992,j1,1,
+q03,2749,j1,1,
+q03,250349,j1,0,
+q03,12257,j1,0,
+q03,20981,j1,0,
+q03,5137,j1,1,
+q03,150211,j1,0,
+q03,171274,j1,3,
+q03,362765,j1,1,
+q03,9389,j1,0,
+q03,15644,j1,0,
+q06,15173,j1,0,
+q06,13342,j1,1,
+q06,328387,j1,1,
+q06,14054,j1,0,
+q06,19840,j1,3,
+q06,57214,j1,3,
+q06,8193,j1,3,
+q06,9276,j1,2,
+q06,309809,j1,0,
+q06,16996,j1,0,
+q06,10947,j1,3,
+q06,60421,j1,0,
+q06,2085,j1,0,
+q06,228550,j1,0,
+q06,22013,j1,0,
+q06,11887,j1,1,
+q06,85350,j1,1,
+q06,3597,j1,1,
+q06,10229,j1,3,
+q06,272693,j1,2,
+q06,41233,j1,0,
+q06,8363,j1,3,
+q06,13836,j1,1,
+q09,5689,j1,3,
+q09,1272,j1,0,
+q09,22102,j1,0,
+q09,540,j1,0,
+q09,1956,j1,3,
+q09,81390,j1,3,
+q09,11908,j1,3,
+q09,238636,j1,1,
+q09,48382,j1,0,
+q09,9823,j1,0,
+q09,14220,j1,1,
+q09,9387,j1,0,
+q09,38786,j1,0,
+q09,4379,j1,0,
+q09,385383,j1,0,
+q09,10066,j1,1,
+q09,1538,j1,0,
+q09,150211,j1,3,
+q09,75174,j1,3,
+q09,22267,j1,0,
+q09,94329,j1,0,
+q09,7305,j1,3,
+q09,17264,j1,3,
+q09,114150,j1,0,
+q09,9433,j1,3,
+q01,11260,j2,1,"alien crew and spaceship, but set on Earth"
+q01,335866,j2,0,"survival, but not in space"
+q01,49047,j2,3,
+q01,113947,j2,0,
+q01,192577,j2,2,"same as calibration: space crew, but battle not exploration/survival"
+q01,286217,j2,3,
+q01,9016,j2,2,"unsure 2 vs 3: space voyage is central, focus is treasure hunt/mutiny"
+q01,163,j2,0,
+q01,15976,j2,0,
+q01,36696,j2,2,"space mission only at the end; dogs, not astronauts"
+q01,698,j2,1,same as calibration
+q01,811,j2,2,crew on spacecraft in space; story is about protecting the forests
+q01,7450,j2,1,same as calibration
+q01,302,j2,0,
+q01,605,j2,0,
+q01,6795,j2,2,"house shot into space, trying to get home; fantasy board game premise"
+q01,1590,j2,0,
+q01,568,j2,3,
+q01,125263,j2,0,
+q01,93856,j2,0,
+q01,9504,j2,0,
+q01,81796,j2,2,same as calibration
+q01,20764,j2,0,
+q01,49529,j2,1,"on Mars, but 'inexplicably transported', no space travel"
+q01,7453,j2,2,"swept off Earth into space; space travel implied, not survival"
+q01,1900,j2,0,
+q04,11186,j2,1,"serial killer, but no investigators"
+q04,290751,j2,2,"FBI investigators, but one murder, not a series"
+q04,1985,j2,1,diplomat investigates wife's death; no serial killer
+q04,8080,j2,3,
+q04,14396,j2,0,
+q04,9533,j2,3,
+q04,8843,j2,2,killer already caught; therapist tries to save his last victim
+q04,26618,j2,1,FBI only in keywords
+q04,138843,j2,1,"paranormal investigators, no killer"
+q04,18681,j2,2,"surveillance expert, and the target only 'may be' a serial killer"
+q04,70436,j2,2,Poe is not police/detective/agent; the need names those roles
+q04,504,j2,1,"serial killer, no investigators"
+q04,39303,j2,2,unsure 2 vs 3: police profiler 'caught up in' the rampage; hunt not stated outright
+q04,94072,j2,0,
+q04,199373,j2,3,
+q04,1949,j2,3,
+q04,1710,j2,3,
+q04,119657,j2,0,"revenge killings, no investigators"
+q04,11217,j2,1,"club staff, not investigators; comedy"
+q04,43931,j2,1,"serial killer, no investigators"
+q04,2771,j2,0,
+q04,10871,j2,3,
+q04,573,j2,2,"police are tracking, but the story is about the wrong suspect"
+q07,59436,j2,1,time travel only in keywords
+q07,11687,j2,1,"time travel, but no change to the past stated"
+q07,258755,j2,0,
+q07,10013,j2,1,"back in her own past, but no change stated"
+q07,47502,j2,0,
+q07,127585,j2,3,
+q07,24420,j2,1,"time travel, but no change to the past"
+q07,16633,j2,1,travels to the past for love; no change to events stated
+q07,11975,j2,0,
+q07,41154,j2,3,
+q07,27549,j2,1,"time portal, but no change to the past"
+q07,11232,j2,2,preventing a change to history is part of it; mainly a romance
+q07,12257,j2,0,
+q07,13689,j2,0,
+q07,44853,j2,0,"'past' means his history, not time travel"
+q07,122906,j2,3,
+q07,10215,j2,1,"parallel storylines, not time travel"
+q07,9562,j2,1,"trapped in the past, but survival rather than changing events"
+q07,243938,j2,3,time machine used to save a friend
+q07,453,j2,0,
+q07,22947,j2,0,
+q07,8831,j2,2,"time-travel police; changing the past implied, not stated"
+q07,12142,j2,0,
+q07,1954,j2,3,
+q07,59967,j2,2,time travel central; changing the past not stated
+q07,105,j2,3,
+q07,84332,j2,1,only an ad about time travel
+q08,8068,j2,0,
+q08,7303,j2,3,
+q08,9282,j2,0,
+q08,116,j2,2,class climbing and a choice between women; not a lovers-vs-class obstacle
+q08,11137,j2,2,"unsure 2 vs 3: 'two different worlds', obstacle not explicit"
+q08,68724,j2,1,"class conflict, no romance"
+q08,49527,j2,0,
+q08,9092,j2,1,"class attitudes, no romance"
+q08,509,j2,3,fame and social gap; its 'ramifications' are the obstacle
+q08,29371,j2,2,"different backgrounds stated; struggles described as 'typical', not class"
+q08,17044,j2,1,"friendship across classes, not romance"
+q08,13820,j2,0,
+q08,44603,j2,0,
+q08,58431,j2,3,unsure 2 vs 3: zombie plot shares the story
+q08,159037,j2,0,
+q08,403,j2,1,"friendship across race and class, not romance"
+q08,173224,j2,1,"different cultures, not class"
+q08,16988,j2,0,
+q08,10214,j2,0,
+q08,11889,j2,0,
+q08,22215,j2,1,upper-class setting only
+q08,5769,j2,3,
+q08,2959,j2,0,'classes' are marriage-prep classes
+q08,10822,j2,1,social climber; not a cross-class romance
+q08,11036,j2,1,'class' only in keywords
+q08,771,j2,0,
+q02,146631,j3,3,Aliens threaten and attempt to take over Earth. Survivors fight back.
+q02,289,j3,0,The story is about a former lover and wartime complications.
+q02,10195,j3,2,Forces from Asgard invade Earth as part of Thor's broader story.
+q02,20856,j3,3,Aliens plan to conquer Earth and the children try to stop them.
+q02,75,j3,3,Martians invade Earth with weapons and threaten humanity.
+q02,278316,j3,0,The movie is about people addicted to blood.
+q02,10523,j3,0,The invasion mentioned is the Iraq War.
+q02,16016,j3,3,Aliens invade Denmark and the crew changes its mission to liberate it.
+q02,679,j3,1,Humans investigate an alien-related disappearance on another planet.
+q02,18937,j3,0,The threat is a takeover of Camelot.
+q02,61984,j3,3,Aliens devastate Earth and the defense force launches a mission to save it.
+q02,23629,j3,0,The girl plans to escape a mental institution.
+q02,8078,j3,3,Ripley and the smugglers try to stop aliens from reaching Earth.
+q02,928,j3,0,Gremlins invade a laboratory. The overview gives no extraterrestrial threat.
+q02,46503,j3,0,It is about an unsolved murder and a love story.
+q02,10991,j3,0,The invasion is of a mansion during a fantasy rescue.
+q02,11260,j3,1,Aliens visit Earth while trying to save their own planet. A hostile takeover is absent.
+q02,47933,j3,3,Earth faces a returning alien force and humans fight to save the planet.
+q02,5491,j3,3,Aliens enslave humanity and Tyler tries to save mankind.
+q02,573,j3,0,The plot is an investigation of a serial murderer.
+q02,12589,j3,3,Aliens kidnap parents across Earth and the children organize a rescue.
+q04,8843,j3,2,Saving a serial killer's latest victim is central. The killer is already comatose.
+q04,138843,j3,1,Investigators confront a paranormal entity rather than a serial murder case.
+q04,26618,j3,1,"A serial killer befriends Clay, with little evidence of a police hunt."
+q04,504,j3,1,The story follows a serial killer's life. An investigation is absent.
+q04,94072,j3,0,A teenager plans a dangerous heist to escape his surroundings.
+q04,14396,j3,0,The story involves an undercover agent and a government conspiracy.
+q04,290751,j3,1,FBI investigators discover a daughter's murder. A series of murders is unstated.
+q04,39303,j3,3,A police profiler confronts a serial killer during his rampage.
+q04,1710,j3,3,A detective and psychologist work together to catch a serial killer.
+q04,2771,j3,0,The movie follows the life of a comic book writer.
+q04,199373,j3,3,A state trooper and survivor work to bring a serial killer to justice.
+q04,10871,j3,3,An FBI agent tries to catch a serial killer who kidnapped his son.
+q04,8080,j3,3,An FBI agent follows clues about a killer who targets other serial killers.
+q04,9533,j3,3,A former FBI agent tries to track down a new serial killer.
+q04,18681,j3,2,A surveillance expert follows a suspected serial killer. Her identity is uncertain.
+q04,119657,j3,1,The drug lord kills people for revenge. A police investigation is absent.
+q04,11186,j3,1,"A possessed doll kills people, with no investigation described."
+q04,43931,j3,1,A serial killer stalks children. The overview gives no police hunt.
+q04,1985,j3,1,The diplomat investigates his wife's death and a conspiracy.
+q04,573,j3,3,Police pursue a serial murderer and suspect the wrong man.
+q04,11217,j3,2,The resort staff try to stop a serial killer. Police involvement is unclear.
+q04,1949,j3,3,The investigation of the Zodiac serial killer drives the story.
+q04,70436,j3,2,A poet pursues a serial killer whose crimes copy his stories.
+q06,85350,j3,3,The story follows a boy growing up through school and his changing family relationships.
+q06,13342,j3,3,"High school students navigate growing up, friendships and romance."
+q06,228550,j3,1,Teen and school connections appear in the metadata. The plot is about revenge.
+q06,16996,j3,2,An adult becomes 17 again and reconsiders his life choices.
+q06,41233,j3,1,A college freshman joins a group of dancers. High school coming of age is unclear.
+q06,9276,j3,1,High school students fight an alien invasion. School is mainly the setting.
+q06,8363,j3,3,High school friends face growing up and separation before college.
+q06,3597,j3,1,Graduation and friendships frame a revenge thriller.
+q06,2085,j3,0,The plot follows rival gangs and a trail of deceit.
+q06,328387,j3,2,A high school senior faces peer pressure and takes risks in an online game.
+q06,10947,j3,3,"High school students pursue romance, acceptance and their own identities."
+q06,22013,j3,0,The story follows an adult becoming an evangelist.
+q06,57214,j3,2,High school seniors throw a party to gain popularity.
+q06,60421,j3,2,A teenager explores her identity amid family conflict.
+q06,19840,j3,3,A teenager declares his high school crush at graduation.
+q06,14054,j3,2,A high school student's new romance is a major subplot.
+q06,272693,j3,3,A high school student challenges labels and learns about acceptance.
+q06,8193,j3,3,"An alienated teenager deals with friendship, school politics and family life."
+q06,15173,j3,0,The story is an animated retelling of Jonah and the whale.
+q06,11887,j3,3,"High school seniors face graduation, relationships and their future."
+q06,10229,j3,3,School activities bring two young people together in a love story.
+q06,309809,j3,1,The story follows a little girl and her changing outlook. Teen life is absent.
+q06,13836,j3,1,Two teenagers flee people pursuing them because of their powers.
+q10,953,j3,2,"Zoo animals escape, travel and become stranded. A return-home goal is unstated."
+q10,14405,j3,3,A lost chihuahua must find her way back home.
+q10,2989,j3,0,A human family is attacked by animals.
+q10,50135,j3,1,Animals try to save their habitat from destruction. A journey home is absent.
+q10,272726,j3,2,A dog gets loose and his owner tries to find him and bring him home.
+q10,42151,j3,0,The story is about a family of criminals.
+q10,227783,j3,2,A banished squirrel survives in the city and tries to help his park community.
+q10,115872,j3,0,The plot concerns a worker's encounter with a woman and his fantasy.
+q10,4935,j3,1,An animated adventure follows a cursed woman and a wizard.
+q10,24264,j3,1,A woman flees mercenaries with help from her ability to talk to animals.
+q10,7484,j3,2,A domesticated bear becomes stranded in the woods and faces hunters.
+q10,125537,j3,0,The story follows two brothers and their relationships.
+q10,297100,j3,1,A family tries to keep its zoo open. The animals' journey home is absent.
+q10,14317,j3,1,Two sisters face danger and one can talk to animals.
+q10,228161,j3,1,A girl and an alien go on a road trip. The traveler is an alien.
+q10,274758,j3,0,The documentary covers animal welfare issues.
+q10,9907,j3,1,Farm animals face trouble at the barnyard. A return journey is absent.
+q10,261023,j3,0,The story is about an FBI informant and organized crime.
+q10,3050,j3,1,A doctor discovers that he can communicate with animals.
+q10,59981,j3,1,An owl joins Dorothy's rescue adventure. The human journey drives the plot.
+q10,10481,j3,2,Animal heroes team up on a quest against Cruella. Returning home is unclear.
+q10,253253,j3,0,The story follows a human couple dealing with homelessness and addiction.
+q10,377,j3,0,Teenagers try to survive attacks from a nightmare killer.
+q02,23629,j4,0,
+q02,8078,j4,3,Aliens are kept from reaching Earth; the threat and human response are central.
+q02,61984,j4,3,
+q02,146631,j4,3,
+q02,573,j4,0,
+q02,5491,j4,3,
+q02,289,j4,0,
+q02,47933,j4,3,
+q02,10523,j4,0,
+q02,679,j4,1,Alien encounter on another planet; no threat to Earth is stated.
+q02,12589,j4,3,
+q02,75,j4,2,"Earth invasion is central, but the overview describes victims rather than a human response."
+q02,16016,j4,3,
+q02,278316,j4,0,
+q02,20856,j4,3,
+q02,46503,j4,0,
+q02,11260,j4,1,"Alien encounter, but no hostile threat to Earth is described."
+q02,10195,j4,1,"Forces from another world invade Earth, but their extraterrestrial nature and human response are not explicit."
+q02,18937,j4,0,
+q02,928,j4,1,Creatures invade a laboratory; they are not described as extraterrestrial.
+q02,10991,j4,0,
+q05,19556,j4,3,
+q05,114635,j4,2,"Friends take a road trip, but the stated genre and main threat are horror rather than comedy or drama."
+q05,291362,j4,1,"A performer travels for work, but companions and a road journey are not established."
+q05,17130,j4,3,
+q05,1391,j4,3,
+q05,13523,j4,3,
+q05,76617,j4,2,"Road trip with friends, but the story is presented as horror."
+q05,84659,j4,3,"Road trip with three teenagers; their relationship is not specified, but they are travelling companions."
+q05,83860,j4,3,
+q05,9285,j4,3,
+q05,14576,j4,0,
+q05,357441,j4,3,
+q05,752,j4,0,
+q05,82687,j4,3,"Mother and son travel together by road, satisfying the companion road-trip need."
+q05,24663,j4,3,"A road trip reunites an estranged father and son, who travel home together."
+q05,16005,j4,3,
+q05,242095,j4,2,"Companions on a road trip, but the main described events turn into a science-fiction thriller."
+q05,12703,j4,1,A solo road trip; companion travel is not stated.
+q05,208134,j4,3,A grandfather and grandson travel together; transport by road is not explicitly stated.
+q05,88005,j4,3,A man and neighbor take a road trip together.
+q05,20764,j4,0,
+q05,83770,j4,1,Travel and companions are suggested; a road trip is stated in keywords but not clearly established in the overview.
+q05,100,j4,0,
+q05,137955,j4,2,"Friends on a road trip, but the overview describes a cannibal attack and no comedy or drama genre."
+q05,10781,j4,2,Road trip with friends is the setup for a horror story.
+q07,9562,j4,2,"Travel to the past is central, but changing or preventing changes to past events is not stated."
+q07,13689,j4,0,
+q07,44853,j4,0,
+q07,1954,j4,3,
+q07,12257,j4,0,
+q07,59436,j4,1,Time travel is in keywords only; the overview does not state it.
+q07,16633,j4,2,"Travels to the past, but does not explicitly change or protect past events."
+q07,8831,j4,2,"Regulating time travel is central, but the overview does not describe changing the past."
+q07,24420,j4,2,"Time travel is central, but changing past events is not stated."
+q07,243938,j4,2,"A time machine is used to save a friend, but the direction of travel and change to the past are unclear."
+q07,11687,j4,2,Time travelers try to return to the past; changing or protecting past events is not stated.
+q07,10215,j4,1,"Parallel storylines are described, not time travel in the overview."
+q07,12142,j4,0,
+q07,11975,j4,0,
+q07,22947,j4,0,
+q07,27549,j4,1,Time travel appears only in metadata; the overview does not clearly establish a journey through time.
+q07,127585,j4,3,The plot states two time periods and a need to change the past; time travel is supported by metadata.
+q07,41154,j4,3,He travels back to put events right and save his partner; specific historical changes are not stated.
+q07,453,j4,0,
+q07,258755,j4,0,
+q07,122906,j4,3,
+q07,59967,j4,2,"People are sent to the past, but altering past events is not explicitly stated."
+q07,11232,j4,3,Time travel and avoiding a change to history are part of the romance plot.
+q07,47502,j4,0,
+q07,105,j4,3,
+q07,84332,j4,1,"Time travel is discussed in an advertisement, but the overview does not say it happens."
+q07,10013,j4,2,"She arrives in her own past, but changing past events is not stated."
+q09,10066,j4,1,Stranded and fighting to survive near a wax museum; a natural wilderness setting is not established.
+q09,22267,j4,1,"Survival during war, with no lost or stranded wilderness scenario."
+q09,4379,j4,0,
+q09,238636,j4,1,"Stranded and surviving violent events, but no natural setting is established."
+q09,5689,j4,3,
+q09,9387,j4,1,"Travels into wilderness, but not described as lost or stranded and struggling to survive there."
+q09,22102,j4,1,Wilderness is in metadata only; no survival situation is described.
+q09,9433,j4,3,
+q09,1956,j4,2,"Lost in the desert and trying to return, although survival is not explicit."
+q09,540,j4,0,
+q09,1272,j4,1,"A space mission and threatened Earth, not people stranded in a natural environment on Earth."
+q09,150211,j4,3,
+q09,75174,j4,3,
+q09,114150,j4,0,
+q09,38786,j4,0,"Survival amid war, not isolation in a natural environment."
+q09,48382,j4,1,"A wilderness journey, but not explicitly a stranded survival situation."
+q09,11908,j4,2,Tourists stranded in a swamp wilderness face a threat; survival is implied rather than explicit.
+q09,9823,j4,0,
+q09,81390,j4,2,Mountaineers in wilderness facing kidnappers while bringing a girl to safety; isolation or being stranded is not explicit.
+q09,1538,j4,0,
+q09,17264,j4,2,"Stranded on a deserted island, but the movie also follows their life after rescue."
+q09,94329,j4,1,"Stranded and fighting to survive in an urban building, not a natural environment."
+q09,385383,j4,0,Survival is metaphorical in an urban fighting story.
+q09,14220,j4,1,"Wilderness expedition, but the group is not described as lost or stranded."
+q09,7305,j4,3,
+q03,30315,j5,0,
+q03,56715,j5,0,
+q03,462,j5,1,"investigates cover-up, not a missing person"
+q03,9389,j5,3,
+q03,51130,j5,1,"couple investigates missing friend, not a detective/police"
+q03,34016,j5,0,
+q03,20981,j5,0,
+q03,11954,j5,0,
+q03,15992,j5,1,keyword detective; overview mentions investigation of disappearance but no detective role
+q03,2749,j5,1,"keywords detective/police detective; investigating murder/arson, not disappearance"
+q03,15644,j5,0,
+q03,61012,j5,1,"disappearance of father mentioned, no investigator driving plot"
+q03,31166,j5,3,
+q03,6973,j5,3,
+q03,5137,j5,2,"reporter investigates disappearance of scientists, not detective/police"
+q03,65754,j5,3,
+q03,171274,j5,3,
+q03,12403,j5,0,
+q03,12257,j5,1,"investigates mistress after stepfather death, not disappearance"
+q03,250349,j5,0,
+q03,150211,j5,1,"boyfriend disappears while stranded, no investigator"
+q03,362765,j5,2,"sound engineer & roommate thrust into missing girl case, not formal detective"
+q03,210577,j5,2,"wife disappearance is central mystery/media circus, investigator not explicitly framed as main POV"
+q05,24663,j5,3,
+q05,12703,j5,2,"road trip between races, solo rider rather than friends"
+q05,13523,j5,3,
+q05,17130,j5,3,
+q05,242095,j5,2,"thriller/sci-fi rather than comedy/drama, though road trip with friends"
+q05,76617,j5,1,horror/thriller; road trip is just setup to mansion
+q05,83770,j5,3,
+q05,137955,j5,1,horror/found footage; road trip is brief setup
+q05,1391,j5,3,
+q05,10781,j5,1,horror; road trip is brief setup
+q05,752,j5,0,
+q05,9285,j5,3,
+q05,82687,j5,3,
+q05,83860,j5,3,
+q05,208134,j5,2,"grandfather/grandson journey across America, comedy"
+q05,19556,j5,3,
+q05,100,j5,0,
+q05,84659,j5,3,
+q05,16005,j5,3,
+q05,114635,j5,1,horror; road trip is just setup to motel
+q05,291362,j5,2,"comedian on the road for gigs, solo rather than friends"
+q05,88005,j5,3,
+q05,20764,j5,0,
+q05,14576,j5,0,
+q05,357441,j5,3,
+q08,10214,j5,0,
+q08,13820,j5,0,
+q08,17044,j5,1,"friendship across social backgrounds, not romance"
+q08,11137,j5,3,
+q08,44603,j5,0,
+q08,173224,j5,1,"cultural differences on road trip, class obstacle not stated in overview"
+q08,116,j5,2,"social climbing & romance/affair central, framed as satire/thriller"
+q08,9282,j5,0,
+q08,8068,j5,0,
+q08,7303,j5,3,
+q08,58431,j5,3,
+q08,771,j5,0,
+q08,5769,j5,3,
+q08,22215,j5,1,"upper class setting, romance/obstacle not detailed in overview"
+q08,68724,j5,0,
+q08,11036,j5,1,"keyword class; romance obstacle in overview is WWII separation, not class"
+q08,10822,j5,0,
+q08,11889,j5,0,
+q08,403,j5,1,"friendship across race/class, not romance"
+q08,9092,j5,1,"mentions wealthy and peasant classes, no romance stated in overview"
+q08,16988,j5,0,
+q08,159037,j5,0,
+q08,2959,j5,0,
+q08,509,j5,3,
+q08,49527,j5,0,
+q08,29371,j5,3,
+q10,115872,j5,0,
+q10,59981,j5,0,
+q10,50135,j5,1,"animated family animal movie, saving delta rather than returning home"
+q10,227783,j5,1,"animated family squirrel banished to city, surviving rather than returning home"
+q10,9907,j5,1,"animated family barnyard animals, not trying to get home"
+q10,14405,j5,3,
+q10,253253,j5,0,
+q10,24264,j5,0,
+q10,42151,j5,0,
+q10,297100,j5,0,
+q10,261023,j5,0,
+q10,7484,j5,1,"animated family bear stranded in woods, fighting hunters not returning home"
+q10,272726,j5,1,"dog gets loose, boy searches for dog rather than animal journey home"
+q10,953,j5,2,"animated family zoo animals escape/stranded, ship sent to Africa rather than home"
+q10,10481,j5,1,"family animal quest to outwit Cruella, not returning home"
+q10,228161,j5,0,
+q10,3050,j5,0,
+q10,14317,j5,0,
+q10,274758,j5,0,
+q10,2989,j5,0,
+q10,125537,j5,0,
+q10,4935,j5,0,
+q10,377,j5,0,
+q02,928,j1,0,
+q02,10195,j1,2,"Asgardian forces invade Earth, though presented as fantasy/gods rather than sci-fi aliens."
+q04,573,j1,3,
+q04,290751,j1,1,"Investigators investigate a single brutal murder, not a serial killer."
+q04,11217,j1,2,"Serial killer is the plot, but resort staff try to stop/hide it rather than police/detectives."
+q05,114635,j1,2,"Road trip with friends is the setup, but genre is Horror rather than comedy/drama."
+q05,83770,j1,2,Keywords mention road trip/friendship; overview implies a U.S. journey without explicitly saying 'road trip'.
+q05,208134,j1,2,Journey across America with companion (grandson rather than friends).
+q05,10781,j1,2,"Friends on a road trip, but genre is Horror rather than comedy/drama."
+q07,11232,j1,2,Time travel and risk of altering history if he doesn't return.
+q07,9562,j1,1,Time travel to the past to retrieve a professor and survive; no mention of altering past events.
+q07,16633,j1,1,Travels back in time for romance; no mention of altering or preventing changes to past events.
+q08,68724,j1,1,"Class conflict between wealthy and poor, but no romance described."
+q10,4935,j1,0,
+q10,14317,j1,0,"Animals are mentioned, not animals on an adventure to get home."
+q10,272726,j1,1,"Boy searches for his lost invisible dog, rather than animal characters traveling to get home."
+q10,228161,j1,1,"Alien invasion/road trip to find a new home for Boov, not animals returning home."
+q02,75,j2,3,
+q03,12257,j2,0,"Investigating a mistress to cover tracks, not a detective searching for a missing person."
+q03,150211,j2,1,"Boyfriend disappears, but it is a survival/horror story with no detective investigating."
+q03,210577,j2,2,"Wife's disappearance drives the plot and media circus, though no detective is explicitly mentioned in overview."
+q03,65754,j2,3,"Journalist investigates a disappearance from 40 years ago, driving the plot."
+q03,462,j2,0,"Investigating medical records/cover-up, not a disappearance."
+q05,291362,j2,1,"Solo career travel/journey on the road, no friends or companions."
+q05,12703,j2,1,"Solo motorcycle road trip, no friends or companions."
+q06,60421,j2,1,"Teenager's sexual rebellion/identity, no school life mentioned."
+q06,328387,j2,2,High school senior pressured by friends into a dangerous online game; thriller/crime focus.
+q09,48382,j2,1,"Journey into the wilderness and crossing the sea, framed as a religious epic rather than survival."
+q09,11908,j2,3,
+q09,94329,j2,1,"SWAT team stranded inside an urban apartment building, not a natural environment."
+q09,1956,j2,3,
+q09,1272,j2,0,"Space mission to revive the Sun, not stranded on Earth."
+q10,59981,j2,0,"Magical journey through Oz to save friends, not animals trying to get home."
+q10,297100,j2,0,"Saving a zoo from a bank owner, not animals traveling to get home."
+q01,49529,j3,1,"Transported to Mars; 'space travel' only in keywords, overview focuses on war/conflict on Mars."
+q01,81796,j3,2,"Outer space prison rescue mission, not space exploration."
+q01,698,j3,2,Investigating a missing Space Shuttle; keywords mention space travel/astronaut.
+q03,30315,j3,0,"Investigating farm animal deaths/spiders, not a missing person."
+q03,51130,j3,2,"Couple investigates their missing friend, not a detective/police officer."
+q03,9389,j3,3,Disappearance investigation drives the plot.
+q05,137955,j3,1,"Friends on a road trip attacked by cannibals; found-footage/horror framing, no comedy/drama genre."
+q05,76617,j3,2,"Road trip with friends sets up the plot, though genre is Horror/Thriller rather than comedy/drama."
+q07,10013,j3,1,Wakes up in her own past; no mention of altering or preventing changes to past events.
+q07,243938,j3,3,Travel in time machine to save their friend from being shot.
+q07,11687,j3,1,Medieval knight transported to the present trying to return to the past.
+q08,11137,j3,3,College student and Danish prince from two different worlds fall in love.
+q09,81390,j3,2,Mountaineers in the wilderness caught in a game of cat and mouse with kidnappers.
+q09,22102,j3,0,"Wilderness Girls troop in Beverly Hills, not stranded/fighting to survive."
+q01,192577,j4,1,Space crew fighting invaders seeking to conquer Earth; survival/exploration not central.
+q01,9016,j4,2,Space galleon voyage battling supernovas and space storms to find treasure.
+q01,568,j4,3,
+q01,7453,j4,2,Swept off Earth into space by an alien friend; survival/space travel in keywords.
+q03,362765,j4,2,"Sound engineer and roommate drawn into a missing girl case, not professional detectives."
+q03,5137,j4,2,Reporter investigates disappearance of scientists alongside robot attack plot.
+q06,85350,j4,2,Follows a boy growing up from age 6 to 18; focuses mainly on relationship with parents.
+q06,272693,j4,3,
+q06,13342,j4,3,
+q06,41233,j4,1,"NYU freshman street dancer showdown, not high school coming-of-age."
+q06,16996,j4,2,Adult wakes up as a 17-year-old with a chance to reverse decisions; high school in keywords.
+q08,10822,j4,1,"Wealthy heir/social climber marriage mentioned, not a romance where class difference is the obstacle."
+q08,29371,j4,3,Love story between two young women of different social and economic backgrounds.
+q10,10481,j4,0,"Animals team up to outwit Cruella De Vil, not returning home."
+q10,227783,j4,1,"Banished squirrel tries to survive in the city and find food for park community, not strictly getting home."
+q10,3050,j4,0,"Doctor can talk to animals, not animals traveling to get home."
+q10,24264,j4,0,"Human raised in the jungle fleeing mercenaries, not animals traveling to get home."
+q10,7484,j4,2,Bear stranded in the woods rallies forest animals against hunters; return home not explicitly stated.
+q01,811,j5,2,Spacecraft crew protects forest ecosystems in space pods; space travel/survival setting.
+q01,6795,j5,3,"House shot into space; with an astronaut's help, boys attempt to return home."
+q01,36696,j5,2,Dogs sent away in a rocket into space; space mission central.
+q04,39303,j5,3,Police profiler hunting a serial killer.
+q04,119657,j5,0,"Drug lord seeking revenge on those who killed his father, not investigators hunting a serial killer."
+q06,14054,j5,2,"High school student subplot growing closer to a new kid, but main plot is adult drama."
+q06,228550,j5,0,Revenge plot after escaping mental hospital; high school only in keywords.
+q06,57214,j5,2,High school seniors throw a party that spirals out of control; comedy/crime focus.
+q06,11887,j5,3,
+q06,9276,j5,1,High school students fighting alien teachers; horror/sci-fi focus rather than coming-of-age.
+q06,309809,j5,0,Animated adaptation about a little girl and her neighbor telling the story of the Little Prince.
+q07,24420,j5,1,Involuntary time travel across a lover's life; no mention of altering past events.
+q09,17264,j5,2,"Shipwrecked and stranded on a deserted island (first half), then horse racing training."
+q09,9387,j5,1,"Travels into the wilderness for vengeance, not stranded and fighting to survive."
+q09,22267,j5,0,"Survival during the American Civil War, not stranded in a natural environment."
