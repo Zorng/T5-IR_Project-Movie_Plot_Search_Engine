@@ -88,3 +88,7 @@ For Render, `127.0.0.1` refers to the Render service, not your laptop. Configure
 The request is `{"question": "...", "bm25": {"k1": 1.2, "b": 0.75}}`; BM25 settings are optional and default to the search defaults. Questions are trimmed and must be 1–500 characters. The response contains `answer`, `insufficient_evidence`, `citation_ids`, and ranked `sources` with movie records. Citations use the IDs validated by the RAG pipeline. No retrieved or usable evidence produces an insufficient-evidence response; an unconfigured generator returns 503 when generation is needed, and generator failures return 502. The model can still select an irrelevant record: citation validation is not a guarantee of relevance.
 
 The RAG application path was checked with a fake generator; provider startup, memory and end-to-end generation latency have not been measured on the target Render environment. Measure them with the actual model/service and document the results before deployment.
+
+### Diagnosing hosted generation failures
+
+A 502 means the configured generator returned an error or an invalid/incomplete answer. The backend logs a provider HTTP status (for example 400, 401, 403 or 429), a connection-failure category, or an incomplete response finish reason, without printing credentials, provider response bodies or question text. Use that category and the provider's current documentation to troubleshoot; `/health` only checks the search index. Changing environment variables requires restarting the backend. Never paste API keys into issues or logs.

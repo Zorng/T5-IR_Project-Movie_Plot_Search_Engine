@@ -3,7 +3,7 @@
 import json
 from io import BytesIO
 from pathlib import Path
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 import pytest
 
@@ -163,3 +163,23 @@ def test_provider_network_failure(monkeypatch):
     monkeypatch.setattr(rag, "urlopen", unavailable)
     with pytest.raises(rag.GenerationError, match="generation failed"):
         rag.ChatGenerator("http://localhost:8080/v1/chat/completions", "test-model").generate([])
+
+
+def test_provider_http_failure_logs_status_without_secrets(monkeypatch, caplog):
+    def rejected(*args, **kwargs):
+        raise HTTPError("https://provider.example/secret-token", 401, "bad secret-token", {}, None)
+
+    monkeypatch.setattr(rag, "urlopen", rejected)
+    with pytest.raises(rag.GenerationError):
+        rag.ChatGenerator("https://provider.example/secret-token", "model", "secret-token").generate([])
+    assert "HTTP 401" in caplog.text
+    assert "secret-token" not in caplog.text
+
+
+def test_provider_truncated_output_logs_finish_reason(monkeypatch, caplog):
+    monkeypatch.setattr(rag, "urlopen", lambda *args, **kwargs: BytesIO(
+        b'{"choices":[{"finish_reason":"length","message":{"content":"partial"}}]}'))
+    with pytest.raises(rag.GenerationError):
+        rag.ChatGenerator("http://localhost:8080/v1/chat/completions", "model").generate([])
+    assert "finish_reason=length" in caplog.text
+    assert "partial" not in caplog.text
