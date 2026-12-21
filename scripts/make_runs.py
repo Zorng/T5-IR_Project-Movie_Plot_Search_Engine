@@ -9,7 +9,9 @@ Writes artifacts/runs/tfidf.csv and artifacts/runs/bm25.csv (query_id, movie_id,
 rank, score), the format the labeling runbook's pool command reads, and records
 the index build and method settings in artifacts/runs/runs_meta.json. With
 --boolean-queries it also writes artifacts/runs/boolean.csv (query_id, movie_id),
-the full Boolean result set of each query. Run files are ignored by Git.
+the full Boolean result set of each query. With --dense it also writes
+artifacts/runs/dense.csv from the saved MiniLM build (scripts/build_dense_index.py).
+Run files are ignored by Git.
 """
 
 import argparse
@@ -36,6 +38,18 @@ def find_build(artifacts: Path) -> Path:
     if len(builds) != 1:
         names = [path.name for path in builds] or "none"
         raise SystemExit(f"error: expected exactly one build in {artifacts}, found {names}; pass --index")
+
+    return builds[0]
+
+
+def find_dense_build(artifacts: Path) -> Path:
+    from movie_search.dense import MANIFEST
+
+    builds = [path for path in sorted(artifacts.iterdir()) if (path / MANIFEST).is_file()]
+
+    if len(builds) != 1:
+        names = [path.name for path in builds] or "none"
+        raise SystemExit(f"error: expected exactly one dense build in {artifacts}, found {names}; pass --dense <folder>")
 
     return builds[0]
 
@@ -97,6 +111,8 @@ def main() -> int:
     parser.add_argument("--index", type=Path, help="index build folder (default: the only build in artifacts/)")
     parser.add_argument("--queries", type=Path, default=PROJECT_ROOT / "data" / "judgments" / "queries.jsonl")
     parser.add_argument("--boolean-queries", type=Path, help="JSON lines with query_id and boolean_query")
+    parser.add_argument("--dense", nargs="?", const="auto", metavar="FOLDER",
+                        help="also rank with dense retrieval (default build: the only dense build in artifacts/)")
     parser.add_argument("--limit", type=int, default=100, help="results kept per query (pooling uses the top 15)")
     parser.add_argument("--k1", type=float, default=bm25.DEFAULT_K1)
     parser.add_argument("--b", type=float, default=bm25.DEFAULT_B)
@@ -117,6 +133,16 @@ def main() -> int:
 
     for method, run in runs.items():
         write_run(run, args.output_dir / f"{method}.csv", replace=args.replace)
+
+    dense_build = None
+
+    if args.dense:
+        from movie_search.dense import load_dense_index, model_settings
+
+        dense_build = find_dense_build(PROJECT_ROOT / "artifacts") if args.dense == "auto" else Path(args.dense)
+        dense = load_dense_index(dense_build, expected_corpus_id=index.corpus_id)
+        runs["dense"] = {q: dense.rank(queries[q], args.limit) for q in sorted(queries)}
+        write_run(runs["dense"], args.output_dir / "dense.csv", replace=args.replace)
 
     boolean_sizes = None
 
@@ -140,6 +166,7 @@ def main() -> int:
             "tfidf": {"tf": "1 + ln(tf)", "idf": "ln(N / df)", "similarity": "cosine"},
             "bm25": {"k1": args.k1, "b": args.b, "idf": "ln(1 + (N - df + 0.5) / (df + 0.5))"},
         },
+        "dense": None if dense_build is None else {"build": dense_build.name, "settings": model_settings()},
         "ties": "descending score, then ascending movie_id as a string",
         "boolean_queries_sha256": sha256_file(args.boolean_queries) if args.boolean_queries else None,
         "boolean_result_sizes": boolean_sizes,
