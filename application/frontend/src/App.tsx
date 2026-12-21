@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { movieRepository, type Bm25Config, type Evaluation, type MethodResult, type Movie, type SearchComparison, type SearchHit } from './repository'
 import './App.css'
 
-type Method = 'TF-IDF' | 'BM25'
-const methods: Method[] = ['TF-IDF', 'BM25']
+type Method = 'TF-IDF' | 'BM25' | 'Dense'
+const methods: Method[] = ['TF-IDF', 'BM25', 'Dense']
 const PAGE_SIZE = 5
 const metrics: { label: string; key: keyof Evaluation }[] = [
   { label: 'NDCG@5', key: 'ndcgAt5' }, { label: 'Precision@5', key: 'precisionAt5' },
@@ -70,7 +70,7 @@ function MovieDialog({ movie, onClose }: { movie: Movie; onClose: () => void }) 
   )
 }
 
-function ResultsPanel({ method, results, searched, onSelect, active }: { method: Method; results: SearchHit[]; searched: boolean; onSelect: (movie: Movie) => void; active: boolean }) {
+function ResultsPanel({ method, results, searched, onSelect, active, unavailable }: { method: Method; results: SearchHit[]; searched: boolean; onSelect: (movie: Movie) => void; active: boolean; unavailable: boolean }) {
   const [page, setPage] = useState(1)
   const pageCount = Math.max(1, Math.ceil(results.length / PAGE_SIZE))
   const currentPage = Math.min(page, pageCount)
@@ -89,7 +89,7 @@ function ResultsPanel({ method, results, searched, onSelect, active }: { method:
           </tr>
         ))}</tbody>
       </table></div>
-      {results.length === 0 && <p className="table-empty">{searched ? 'No movies match this search.' : 'Enter a query to see results.'}</p>}
+      {results.length === 0 && <p className="table-empty">{unavailable ? 'Dense search is unavailable. Check the backend configuration.' : searched ? 'No movies match this search.' : 'Enter a query to see results.'}</p>}
       {results.length > 0 && <nav className="pagination" aria-label={`${method} result pages`}>
         <span>Showing {start + 1}–{Math.min(start + PAGE_SIZE, results.length)} of {results.length}</span>
         <div className="pagination-controls">
@@ -148,13 +148,14 @@ function App() {
   function handleTabKey(event: KeyboardEvent<HTMLButtonElement>) {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
     event.preventDefault()
-    const next = event.key === 'Home' ? methods[0] : event.key === 'End' ? methods[methods.length - 1] : activeMethod === 'TF-IDF' ? 'BM25' : 'TF-IDF'
+    const index = methods.indexOf(activeMethod)
+    const next = event.key === 'Home' ? methods[0] : event.key === 'End' ? methods[methods.length - 1] : methods[(index + (event.key === 'ArrowRight' ? 1 : methods.length - 1)) % methods.length]
     setActiveMethod(next)
     document.getElementById(`tab-${next}`)?.focus()
   }
 
   function methodResult(method: Method): MethodResult | null {
-    return comparison?.[method === 'TF-IDF' ? 'tfidf' : 'bm25'] ?? null
+    return comparison?.[method === 'TF-IDF' ? 'tfidf' : method === 'BM25' ? 'bm25' : 'dense'] ?? null
   }
 
   return (
@@ -173,17 +174,17 @@ function App() {
 
       <section className="section" aria-labelledby="evaluation-title">
         <div className="section-heading"><div><span className="section-number">02</span><h2 id="evaluation-title">Evaluation</h2></div><p>Metrics require relevance judgments.</p></div>
-        <div className="comparison-grid">{methods.map((method) => <EvaluationPanel key={method} method={method} evaluation={methodResult(method)?.evaluation ?? null} bm25Config={comparison?.bm25.config ?? null} />)}</div>
+        <div className="comparison-grid evaluation-grid">{methods.map((method) => <EvaluationPanel key={method} method={method} evaluation={methodResult(method)?.evaluation ?? null} bm25Config={comparison?.bm25.config ?? null} />)}</div>
       </section>
 
       <section className="section" aria-labelledby="results-title" aria-live="polite">
         <div className="section-heading"><div><span className="section-number">03</span><h2 id="results-title">Results</h2></div><p>{loading ? 'Searching…' : searched && comparison ? 'Results loaded' : 'Search to compare results'}</p></div>
-        {movieRepository.mode === 'fixture' && <p className="results-note">Both tabs currently show the same unranked fixture matches; they are not TF-IDF or BM25 results.</p>}
+        {movieRepository.mode === 'fixture' && <p className="results-note">The lexical tabs show the same unranked fixture matches; dense search is unavailable in fixture preview.</p>}
         <div className="results-tabs" role="tablist" aria-label="Retrieval method">
           {methods.map((method) => <button key={method} type="button" role="tab" id={`tab-${method}`} aria-controls={`panel-${method}`} aria-selected={activeMethod === method} tabIndex={activeMethod === method ? 0 : -1} onClick={() => setActiveMethod(method)} onKeyDown={handleTabKey}>{method}</button>)}
           <span className="status">{movieRepository.mode === 'fixture' ? 'Fixture' : 'API'}</span>
         </div>
-        {methods.map((method) => <ResultsPanel key={`${method}-${searchVersion}`} method={method} results={methodResult(method)?.hits ?? []} searched={searched && !loading && !error} onSelect={setSelectedMovie} active={activeMethod === method} />)}
+        {methods.map((method) => <ResultsPanel key={`${method}-${searchVersion}`} method={method} results={methodResult(method)?.hits ?? []} searched={searched && !loading && !error} onSelect={setSelectedMovie} active={activeMethod === method} unavailable={method === 'Dense' && (movieRepository.mode === 'fixture' || (comparison !== null && !comparison.dense.available))} />)}
       </section>
       <footer className="credits" aria-label="Credits">
         <h2>Credits</h2>

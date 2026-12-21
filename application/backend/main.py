@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 import logging
 import os
 from pathlib import Path
+from threading import Lock
 
 from fastapi import FastAPI, HTTPException, Request
 
@@ -11,9 +12,19 @@ from movie_search.search import search
 from movie_search.storage import load_index
 
 from .posters import poster_url
-from .schemas import Bm25Result, ComparisonResponse, MethodResult, Movie, SearchHit, SearchRequest
+from .schemas import Bm25Result, ComparisonResponse, DenseResult, MethodResult, Movie, SearchHit, SearchRequest
 
 logger = logging.getLogger(__name__)
+
+
+def load_dense(build_dir: str, index):
+    # Keep dense dependencies optional when only lexical search is configured.
+    from movie_search.dense import load_dense_index
+
+    dense = load_dense_index(Path(build_dir), expected_corpus_id=index.corpus_id)
+    if set(dense.movie_ids) != set(index.records):
+        raise ValueError("Dense and lexical movie IDs differ")
+    return dense
 
 
 @asynccontextmanager
@@ -28,8 +39,19 @@ async def lifespan(app: FastAPI):
             logger.exception("Could not load the configured index build")
     else:
         logger.warning("MOVIE_SEARCH_INDEX_DIR is not set; search is unavailable")
+    app.state.dense_index = None
+    app.state.dense_lock = Lock()
+    dense_dir = os.environ.get("MOVIE_SEARCH_DENSE_INDEX_DIR")
+    if dense_dir and app.state.index is not None:
+        try:
+            app.state.dense_index = load_dense(dense_dir, app.state.index)
+        except Exception:
+            logger.exception("Could not load the configured dense index or model")
+    elif not dense_dir:
+        logger.info("MOVIE_SEARCH_DENSE_INDEX_DIR is not set; dense search is unavailable")
     yield
     app.state.index = None
+    app.state.dense_index = None
 
 
 app = FastAPI(title="Movie Search API", lifespan=lifespan)
@@ -64,7 +86,23 @@ def compare_search(payload: SearchRequest, request: Request):
         return [SearchHit(movie=Movie.model_validate(index.records[row["movie_id"]]),
                           score=row["score"]) for row in results]
 
+    dense_result = DenseResult(hits=[], available=False)
+    dense_index = request.app.state.dense_index
+    if dense_index is not None:
+        try:
+            # The encoder is shared across requests; serialize its use.
+            with request.app.state.dense_lock:
+                dense_rows = search(payload.query, "dense", payload.limit, dense_index)
+            dense_result = DenseResult(
+                hits=[SearchHit(movie=Movie.model_validate(index.records[row["movie_id"]]),
+                                score=row["score"]) for row in dense_rows],
+                available=True,
+            )
+        except Exception:
+            logger.exception("Dense search failed")
+
     return ComparisonResponse(
         tfidf=MethodResult(hits=make_hits("tfidf")),
         bm25=Bm25Result(hits=make_hits("bm25"), config=payload.bm25),
+        dense=dense_result,
     )
