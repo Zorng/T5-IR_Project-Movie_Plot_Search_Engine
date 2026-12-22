@@ -122,8 +122,6 @@ function App() {
   const [answerQuestion, setAnswerQuestion] = useState('')
   const [answerLoading, setAnswerLoading] = useState(false)
   const [answerError, setAnswerError] = useState<string | null>(null)
-  const [k1, setK1] = useState('1.2')
-  const [b, setB] = useState('0.75')
   const [comparison, setComparison] = useState<SearchComparison | null>(null)
   const [showEvaluationQueries, setShowEvaluationQueries] = useState(false)
   const [evaluationQueries, setEvaluationQueries] = useState<EvaluationQuery[] | null>(null)
@@ -137,14 +135,6 @@ function App() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const parsedK1 = Number(k1)
-    const parsedB = Number(b)
-    if (!k1.trim() || !b.trim() || !Number.isFinite(parsedK1) || parsedK1 < 0 || !Number.isFinite(parsedB) || parsedB < 0 || parsedB > 1) {
-      const message = 'Enter k1 as a non-negative number and b between 0 and 1.'
-      if (mode === 'ask') setAnswerError(message)
-      else setError(message)
-      return
-    }
     if (mode === 'ask') {
       const question = query.trim()
       if (!question) { setAnswerError('Enter a question.'); return }
@@ -154,7 +144,7 @@ function App() {
       setAnswer(null)
       setAnswerQuestion(question)
       try {
-        setAnswer(await movieRepository.answer(question, { k1: parsedK1, b: parsedB }))
+        setAnswer(await movieRepository.answer(question))
       } catch (reason) {
         setAnswerError(reason instanceof Error ? reason.message : 'Movie answers are unavailable. Please try again.')
       } finally {
@@ -174,7 +164,7 @@ function App() {
     }
     setLoading(true)
     try {
-      const response = await movieRepository.compare(trimmed, 10, { k1: parsedK1, b: parsedB })
+      const response = await movieRepository.compare(trimmed, 10)
       if (requestId.current === currentRequest) setComparison(response)
     } catch {
       if (requestId.current === currentRequest) setError('Search is unavailable. Please try again.')
@@ -223,21 +213,20 @@ function App() {
           <label><input type="radio" name="mode" value="ask" checked={mode === 'ask'} onChange={() => setMode('ask')} /><span>Ask</span></label>
         </fieldset>
         <form className="search-form" onSubmit={handleSubmit}><label className="sr-only" htmlFor="query">{mode === 'search' ? 'Search movies' : 'Ask a question about movies'}</label><input id="query" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={mode === 'search' ? 'Search by plot, actor, or production company' : 'Ask a question about movies'} maxLength={mode === 'ask' ? 500 : undefined} /><button type="submit" disabled={mode === 'search' ? loading : answerLoading}>{mode === 'search' ? loading ? 'Searching…' : 'Search' : answerLoading ? 'Finding an answer…' : 'Ask'}</button>
-          <fieldset className="bm25-config"><legend>BM25 configuration</legend><label htmlFor="k1">k1<input id="k1" type="number" min="0" step="any" required value={k1} onChange={(event) => setK1(event.target.value)} /></label><label htmlFor="b">b<input id="b" type="number" min="0" max="1" step="any" required value={b} onChange={(event) => setB(event.target.value)} /></label><span>Used for the next request.</span></fieldset>
         </form>
         {mode === 'search' && error && <p className="search-error" role="alert">{error}</p>}
         {mode === 'ask' && answerError && <p className="search-error" role="alert">{answerError}</p>}
-        <p className="helper">{mode === 'search' ? 'Search by plot, actor, production company or character. Newer movies may be absent from the dataset.' : 'Answers use the current BM25 settings and retrieved movie records.'}</p>
+        <p className="helper">{mode === 'search' ? 'Search by plot, actor, production company or character. Newer movies may be absent from the dataset.' : 'Answers use retrieved movie records.'}</p>
         {mode === 'ask' && answerLoading && <p className="answer-status" role="status">Finding an answer…</p>}
         {mode === 'ask' && answer && <AnswerResult result={answer} question={answerQuestion} onSelect={setSelectedMovie} />}
       </section>
 
       <div hidden={mode !== 'search'}>
       <section className="section" aria-labelledby="evaluation-title">
-        <div className="section-heading"><div><span className="section-number">02</span><h2 id="evaluation-title">Evaluation</h2></div><p>Exact judged development queries only. Recall and F1 use the judged pool; BM25 requires k1 = 1.2, b = 0.5.</p></div>
+        <div className="section-heading"><div><span className="section-number">02</span><h2 id="evaluation-title">Evaluation</h2></div><p>Exact judged development queries only. Recall and F1 use the judged pool.</p></div>
         <button type="button" className="evaluation-queries-toggle" aria-expanded={showEvaluationQueries} aria-controls="evaluation-query-list" onClick={toggleEvaluationQueries}>Queries for evaluation</button>
         {showEvaluationQueries && <div id="evaluation-query-list" className="evaluation-queries panel">
-          <p>Select a query to fill the search bar. For BM25 evaluation, use k1 = 1.2 and b = 0.5, then search.</p>
+          <p>Select a query to fill the search bar, then search.</p>
           {queriesLoading && <p role="status">Loading queries…</p>}
           {queriesError && <p className="search-error" role="alert">{queriesError}</p>}
           {evaluationQueries?.length === 0 && <p>No evaluation queries are available for this index.</p>}

@@ -5,11 +5,15 @@ from pydantic import BaseModel, ConfigDict, Field
 from movie_search.rag import MAX_QUERY_LENGTH
 
 
+FIXED_BM25_K1 = 1.2
+FIXED_BM25_B = 0.5
+
+
 class Bm25Config(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
-    k1: float = Field(default=1.2, ge=0)
-    b: float = Field(default=0.75, ge=0, le=1)
+    k1: float = Field(default=FIXED_BM25_K1, ge=FIXED_BM25_K1, le=FIXED_BM25_K1)
+    b: float = Field(default=FIXED_BM25_B, ge=FIXED_BM25_B, le=FIXED_BM25_B)
 
 
 class SearchRequest(BaseModel):

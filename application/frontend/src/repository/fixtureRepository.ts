@@ -9,8 +9,7 @@ export const fixtureRepository: MovieRepository = {
   async evaluationQueries() { return [] },
   async answer() { throw new Error('Movie answers are unavailable in fixture preview.') },
   async getPosterUrl() { return null },
-  async compare(query, limit, bm25) {
-    if (!Number.isFinite(bm25.k1) || bm25.k1 < 0 || !Number.isFinite(bm25.b) || bm25.b < 0 || bm25.b > 1) throw new RangeError('Invalid BM25 parameters')
+  async compare(query, limit) {
     const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean)
     if (!Number.isInteger(limit) || limit < 1) throw new RangeError('Limit must be a positive integer')
     const hits: SearchHit[] = words.length === 0 ? [] : movies.filter((movie) => {
@@ -19,7 +18,7 @@ export const fixtureRepository: MovieRepository = {
     }).slice(0, limit).map((movie) => ({ movie, score: null }))
     return {
       tfidf: { hits: [...hits], evaluation: null, elapsed_ms: null },
-      bm25: { hits: [...hits], evaluation: null, elapsed_ms: null, config: { ...bm25 } },
+      bm25: { hits: [...hits], evaluation: null, elapsed_ms: null, config: { k1: 1.2, b: 0.5 } },
       dense: { hits: [], evaluation: null, elapsed_ms: null, available: false },
     }
   },
