@@ -1,6 +1,6 @@
 # Frontend — React + TypeScript
 
-The Vite frontend sends one query to the FastAPI comparison endpoint and displays the TF-IDF, BM25 and dense rankings. Evaluation remains unavailable until applicable judgments are integrated.
+The Vite frontend sends one query to the FastAPI comparison endpoint and displays the TF-IDF, BM25 and dense rankings. Evaluation is shown for eligible judged development queries only.
 
 ## Run locally
 

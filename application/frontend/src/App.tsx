@@ -215,7 +215,7 @@ function App() {
 
       <div hidden={mode !== 'search'}>
       <section className="section" aria-labelledby="evaluation-title">
-        <div className="section-heading"><div><span className="section-number">02</span><h2 id="evaluation-title">Evaluation</h2></div><p>Metrics require relevance judgments.</p></div>
+        <div className="section-heading"><div><span className="section-number">02</span><h2 id="evaluation-title">Evaluation</h2></div><p>Exact judged development queries only. Recall and F1 use the judged pool; BM25 requires k1 = 1.2, b = 0.5.</p></div>
         <div className="comparison-grid evaluation-grid">{methods.map((method) => <EvaluationPanel key={method} method={method} evaluation={methodResult(method)?.evaluation ?? null} bm25Config={comparison?.bm25.config ?? null} />)}</div>
       </section>
 
