@@ -1,0 +1,130 @@
+{
+  "q25": {
+    "type": "title",
+    "names": [
+      "spiderman"
+    ]
+  },
+  "q26": {
+    "type": "title",
+    "names": [
+      "star wars"
+    ]
+  },
+  "q27": {
+    "type": "title",
+    "names": [
+      "harry potter"
+    ]
+  },
+  "q28": {
+    "type": "title",
+    "names": [
+      "xmen"
+    ]
+  },
+  "q29": {
+    "type": "character",
+    "names": [
+      "john mcclane"
+    ]
+  },
+  "q30": {
+    "type": "character",
+    "names": [
+      "ellen ripley"
+    ],
+    "aliases": [
+      "lieutenant ellen ripley"
+    ]
+  },
+  "q31": {
+    "type": "character",
+    "names": [
+      "jack sparrow"
+    ],
+    "aliases": [
+      "captain jack sparrow"
+    ]
+  },
+  "q32": {
+    "type": "character",
+    "names": [
+      "bruce wayne"
+    ],
+    "aliases": [
+      "bruce wayne batman",
+      "batman bruce wayne"
+    ]
+  },
+  "q33": {
+    "type": "actor",
+    "names": [
+      "samuel l jackson"
+    ]
+  },
+  "q34": {
+    "type": "actor",
+    "names": [
+      "penelope cruz"
+    ]
+  },
+  "q35": {
+    "type": "actor",
+    "names": [
+      "robert downey jr"
+    ]
+  },
+  "q36": {
+    "type": "actor",
+    "names": [
+      "jean claude van damme"
+    ]
+  },
+  "q37": {
+    "type": "company",
+    "names": [
+      "pixar"
+    ],
+    "aliases": [
+      "pixar animation studios"
+    ]
+  },
+  "q38": {
+    "type": "company",
+    "names": [
+      "marvel"
+    ],
+    "aliases": [
+      "marvel studios",
+      "marvel enterprises",
+      "marvel entertainment",
+      "marvel knights"
+    ]
+  },
+  "q39": {
+    "type": "company",
+    "names": [
+      "dreamworks"
+    ],
+    "aliases": [
+      "dreamworks skg",
+      "dreamworks pictures",
+      "dreamworks studios",
+      "dreamworks animation"
+    ]
+  },
+  "q40": {
+    "type": "company",
+    "names": [
+      "20th century fox"
+    ],
+    "aliases": [
+      "twentieth century fox film corporation",
+      "twentieth century fox animation"
+    ],
+    "shared": [
+      "century fox"
+    ]
+  }
+}

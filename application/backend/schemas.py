@@ -47,9 +47,16 @@ class SearchHit(BaseModel):
     score: float
 
 
+class Evaluation(BaseModel):
+    ndcgAt5: float | None
+    precisionAt5: float | None
+    recallAt5: float | None
+    f1At5: float | None
+
+
 class MethodResult(BaseModel):
     hits: list[SearchHit]
-    evaluation: None = None
+    evaluation: Evaluation | None = None
     elapsed_ms: float | None = Field(default=None, ge=0)
 
 

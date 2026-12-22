@@ -208,3 +208,17 @@ def test_retrieval_times_are_separate_per_method(client, monkeypatch):
     assert result["tfidf"]["elapsed_ms"] == pytest.approx(2.0)
     assert result["bm25"]["elapsed_ms"] == pytest.approx(7.0)
     assert result["dense"]["elapsed_ms"] is None
+
+
+def test_bm25_evaluation_only_uses_frozen_parameters(client, monkeypatch):
+    from application.backend import main
+    calls = []
+    def fake_eval(query, rows, index, limit):
+        calls.append(query)
+        return None
+    monkeypatch.setattr(main, 'evaluate_results', fake_eval)
+    client.post('/api/search', json={'query': 'space', 'bm25': {'k1': 1.2, 'b': 0.75}})
+    assert len(calls) == 1
+    calls.clear()
+    client.post('/api/search', json={'query': 'space', 'bm25': {'k1': 1.2, 'b': 0.5}})
+    assert len(calls) == 2

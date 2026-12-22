@@ -1,6 +1,6 @@
 # Calibration log
 
-- Date: [fill in the date the calibration sheets were graded]
+- Date: 21 December 2026
 - Queries and movies: q01, q03; 12 movies each (24 movies in total), graded independently by all five judges (j1-j5)
 - Sheets: `sheets/calibration/j1.csv` to `j5.csv` (not committed). Calibration grades are practice data and are not in `annotations.csv`.
 - Mean pairwise kappa (relevant vs not): 0.75

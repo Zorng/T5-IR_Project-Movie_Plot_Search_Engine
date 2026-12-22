@@ -1,0 +1,39 @@
+query_id,movie_id,reviewer,grade,note
+q29,861,r1,0,
+q29,9533,r1,0,
+q30,10955,r1,3,
+q30,1213,r1,3,
+q30,1389,r1,0,
+q30,8077,r1,2,
+q30,8078,r1,1,
+q31,11478,r1,0,
+q31,141,r1,0,
+q31,1729,r1,1,
+q31,3594,r1,2,
+q31,63574,r1,2,
+q32,137106,r1,0,
+q32,24066,r1,0,
+q32,25636,r1,0,
+q32,35944,r1,0,
+q32,8872,r1,1,
+q40,158015,r1,0,
+q40,17134,r1,0,
+q29,861,r2,0,Only shares surname ('Bob McClane'); not John McClane.
+q29,9533,r2,0,Only shares surname ('Reba McClane'); not John McClane.
+q30,10955,r2,0,"Features Tom Ripley, not Ellen Ripley; shared surname only."
+q30,1213,r2,0,"Features Tom Ripley, not Ellen Ripley; shared surname only."
+q30,1389,r2,0,Only shares surname ('Richard Ripley'); not Ellen Ripley.
+q30,8077,r2,3,Features Ellen Ripley as lead (credited as 'Ripley'; overview confirms Alien setting with Newt and Hicks).
+q30,8078,r2,3,Features Ellen Ripley as lead (credited as 'Ripley' and 'Young Ripley'; overview names 'Lt. Ripley').
+q31,11478,r2,0,Only shares surname ('Detective Sparrow'); not Jack Sparrow.
+q31,141,r2,0,Only shares surname ('Roberty Sparrow / Grandma Death'); not Jack Sparrow.
+q31,1729,r2,0,Only shares surname ('Golden Sparrow / Chinatown Girl'); not Jack Sparrow.
+q31,3594,r2,0,Only shares surname ('Walter/Agatha/Robin Sparrow'); not Jack Sparrow.
+q31,63574,r2,0,"Only shares surname ('G.G. Sparrow', 'Bernard Sparrow'); not Jack Sparrow."
+q32,137106,r2,3,Explicitly credited as 'Batman / Bruce Wayne (voice)'; matches alias rule in information need.
+q32,24066,r2,0,Only shares surname ('Wayne Wayne Wayne Jr.'); not Bruce Wayne.
+q32,25636,r2,0,Only shares name ('Wayne'); not Bruce Wayne.
+q32,35944,r2,0,Only shares surname ('Wayne Wayne'); not Bruce Wayne.
+q32,8872,r2,0,"Features Wayne Campbell, not Bruce Wayne; shared name only."
+q40,158015,r2,0,Regional branch ('20th Century Fox Russia') only; not produced by main studio.
+q40,17134,r2,1,"Credits '20th Century Fox Home Entertainment' (home-entertainment branch) and Fox Atomic, not the main film studio label."
