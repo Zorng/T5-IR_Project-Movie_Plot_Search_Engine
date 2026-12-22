@@ -1,6 +1,8 @@
 """FastAPI comparison service over a prebuilt shared search index."""
 
 from contextlib import asynccontextmanager
+import csv
+import json
 import logging
 import os
 from pathlib import Path
@@ -9,13 +11,14 @@ from time import perf_counter
 
 from fastapi import FastAPI, HTTPException, Request
 
+from movie_search.evaluation import ndcg_at_k, precision_at_k, recall_at_k, f1_at_k, relevant_ids
 from movie_search.rag import ChatGenerator, GenerationError, GenerationUnavailable, answer_question
 from movie_search.search import search
 from movie_search.storage import load_index
 
 from .posters import poster_url
 from .schemas import (AnswerRequest, AnswerResponse, AnswerSource, Bm25Result, ComparisonResponse,
-                      DenseResult, MethodResult, Movie, SearchHit, SearchRequest)
+                      DenseResult, Evaluation, MethodResult, Movie, SearchHit, SearchRequest)
 
 logger = logging.getLogger(__name__)
 
@@ -104,6 +107,27 @@ def movie_answer(payload: AnswerRequest, request: Request):
     )
 
 
+def evaluate_results(query, rows, index, limit):
+    # Only exact development queries over the frozen corpus are comparable.
+    if index.corpus_id != "539af9deb95e0b1320a6d854302b516e6052fb20b15f629447b0567debd96657" or limit < 5:
+        return None
+    root = Path(__file__).resolve().parents[2] / "data/judgments"
+    try:
+        queries = [json.loads(line) for line in (root / "queries.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+        matching = [q for q in queries if q["split"] == "development" and q["query"] == query.strip()]
+        if len(matching) != 1:
+            return None
+        with (root / "qrels.csv").open(encoding="utf-8", newline="") as file:
+            judgments = {row["movie_id"]: int(row["relevance"]) for row in csv.DictReader(file) if row["query_id"] == matching[0]["query_id"]}
+        ranked = [row["movie_id"] for row in rows[:5]]
+        if not judgments or not relevant_ids(judgments) or any(movie_id not in judgments for movie_id in ranked):
+            return None
+        return Evaluation(ndcgAt5=ndcg_at_k(ranked, judgments, 5), precisionAt5=precision_at_k(ranked, judgments, 5), recallAt5=recall_at_k(ranked, judgments, 5), f1At5=f1_at_k(ranked, judgments, 5))
+    except (OSError, ValueError, KeyError, TypeError):
+        logger.warning("Evaluation data unavailable or invalid")
+        return None
+
+
 @app.post("/api/search", response_model=ComparisonResponse)
 def compare_search(payload: SearchRequest, request: Request):
     index = request.app.state.index
@@ -136,7 +160,7 @@ def compare_search(payload: SearchRequest, request: Request):
     tfidf_rows, tfidf_elapsed_ms = timed_search("tfidf", index)
     bm25_rows, bm25_elapsed_ms = timed_search("bm25", index)
     return ComparisonResponse(
-        tfidf=MethodResult(hits=make_hits(tfidf_rows), elapsed_ms=tfidf_elapsed_ms),
-        bm25=Bm25Result(hits=make_hits(bm25_rows), elapsed_ms=bm25_elapsed_ms, config=payload.bm25),
+        tfidf=MethodResult(hits=make_hits(tfidf_rows), elapsed_ms=tfidf_elapsed_ms, evaluation=evaluate_results(payload.query, tfidf_rows, index, payload.limit)),
+        bm25=Bm25Result(hits=make_hits(bm25_rows), elapsed_ms=bm25_elapsed_ms, config=payload.bm25, evaluation=evaluate_results(payload.query, bm25_rows, index, payload.limit) if payload.bm25.k1 == 1.2 and payload.bm25.b == 0.5 else None),
         dense=dense_result,
     )

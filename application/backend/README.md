@@ -1,6 +1,6 @@
 # Backend — FastAPI
 
-The backend loads one prebuilt index at startup and exposes a comparison of TF-IDF, BM25 and dense retrieval. It calls the shared `movie_search` package; it does not build indexes during requests. Evaluation metrics are currently unavailable and returned as `null`.
+The backend loads one prebuilt index at startup and exposes a comparison of TF-IDF, BM25 and dense retrieval. It calls the shared `movie_search` package; it does not build indexes during requests. Evaluation metrics are available only for eligible judged development queries; otherwise they are `null`.
 
 ## Setup and run
 
@@ -92,3 +92,7 @@ The RAG application path was checked with a fake generator; provider startup, me
 ### Diagnosing hosted generation failures
 
 A 502 means the configured generator returned an error or an invalid/incomplete answer. The backend logs a provider HTTP status (for example 400, 401, 403 or 429), a connection-failure category, or an incomplete response finish reason, without printing credentials, provider response bodies or question text. Use that category and the provider's current documentation to troubleshoot; `/health` only checks the search index. Changing environment variables requires restarting the backend. Never paste API keys into issues or logs.
+
+## Evaluation in the application
+
+For exact development query text and the frozen corpus, TF-IDF metrics appear when the returned top five are all judged. BM25 additionally requires k1=1.2 and b=0.5. Queries outside that scope, limits below five, unjudged results, dense results, and incompatible or missing judgment data return null. Grades 2–3 are relevant. Recall@5 and F1@5 use the judged pool as denominator, not the full corpus; they are supplementary to the project's primary recall@10 and F1@10. Final queries remain reserved.
