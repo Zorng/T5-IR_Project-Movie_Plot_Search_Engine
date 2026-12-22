@@ -107,6 +107,12 @@ def movie_answer(payload: AnswerRequest, request: Request):
     )
 
 
+def development_queries():
+    root = Path(__file__).resolve().parents[2] / "data/judgments"
+    queries = [json.loads(line) for line in (root / "queries.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+    return [q["query"] for q in queries if q["split"] == "development"]
+
+
 def evaluate_results(query, rows, index, limit):
     # Only exact development queries over the frozen corpus are comparable.
     if index.corpus_id != "539af9deb95e0b1320a6d854302b516e6052fb20b15f629447b0567debd96657" or limit < 5:
@@ -126,6 +132,28 @@ def evaluate_results(query, rows, index, limit):
     except (OSError, ValueError, KeyError, TypeError):
         logger.warning("Evaluation data unavailable or invalid")
         return None
+
+
+@app.get("/api/evaluation-queries")
+def evaluation_queries(request: Request):
+    index = request.app.state.index
+    if index is None:
+        raise HTTPException(status_code=503, detail="Search index unavailable")
+    try:
+        queries = development_queries()
+    except (OSError, ValueError, KeyError, TypeError):
+        logger.warning("Evaluation query list unavailable or invalid")
+        raise HTTPException(status_code=503, detail="Evaluation queries unavailable")
+
+    available = []
+    for query in queries:
+        tfidf = search(query, "tfidf", 5, index)
+        bm25 = search(query, "bm25", 5, index, k1=1.2, b=0.5)
+        tfidf_available = evaluate_results(query, tfidf, index, 5) is not None
+        bm25_available = evaluate_results(query, bm25, index, 5) is not None
+        if tfidf_available or bm25_available:
+            available.append({"query": query, "tfidf": tfidf_available, "bm25": bm25_available})
+    return {"queries": available}
 
 
 @app.post("/api/search", response_model=ComparisonResponse)

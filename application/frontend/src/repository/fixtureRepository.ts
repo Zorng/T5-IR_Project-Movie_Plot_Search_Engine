@@ -6,6 +6,7 @@ const movies: Movie[] = fixtureText.trim().split('\n').map((line) => JSON.parse(
 /** Preview-only filtering. It is not a ranking or evaluation implementation. */
 export const fixtureRepository: MovieRepository = {
   mode: 'fixture',
+  async evaluationQueries() { return [] },
   async answer() { throw new Error('Movie answers are unavailable in fixture preview.') },
   async getPosterUrl() { return null },
   async compare(query, limit, bm25) {
