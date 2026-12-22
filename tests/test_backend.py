@@ -27,11 +27,10 @@ def client(tmp_path, monkeypatch):
 
 def test_comparison_uses_both_methods_and_returns_record_fields(client):
     assert client.get("/health").json() == {"status": "ready"}
-    response = client.post("/api/search", json={"query": "space", "limit": 3,
-                           "bm25": {"k1": 1.5, "b": 0.4}})
+    response = client.post("/api/search", json={"query": "space", "limit": 3})
     assert response.status_code == 200
     data = response.json()
-    assert data["bm25"]["config"] == {"k1": 1.5, "b": 0.4}
+    assert data["bm25"]["config"] == {"k1": 1.2, "b": 0.5}
     for method in ("tfidf", "bm25"):
         assert 0 < len(data[method]["hits"]) <= 3
         assert data[method]["evaluation"] is None
@@ -72,15 +71,9 @@ def test_incompatible_index_is_unavailable(tmp_path, monkeypatch):
         assert client.post("/api/search", json={"query": "space"}).status_code == 503
 
 
-def test_bm25_parameters_affect_scores_but_not_tfidf(client):
-    base = {"query": "space", "limit": 10}
-    a = client.post("/api/search", json={**base, "bm25": {"k1": 0, "b": 0}}).json()
-    b = client.post("/api/search", json={**base, "bm25": {"k1": 2, "b": 1}}).json()
-    assert a["tfidf"]["hits"] == b["tfidf"]["hits"]
-    first = {h["movie"]["movie_id"]: h["score"] for h in a["bm25"]["hits"]}
-    second = {h["movie"]["movie_id"]: h["score"] for h in b["bm25"]["hits"]}
-    assert first.keys() == second.keys()
-    assert any(first[k] != second[k] for k in first)
+@pytest.mark.parametrize("bm25", [{"k1": 1.5}, {"b": 0.75}, {"k1": 0, "b": 0}])
+def test_search_rejects_nonfixed_bm25_settings(client, bm25):
+    assert client.post("/api/search", json={"query": "space", "bm25": bm25}).status_code == 422
 
 
 def test_poster_without_token_and_unknown_movie(client, monkeypatch):
@@ -210,17 +203,16 @@ def test_retrieval_times_are_separate_per_method(client, monkeypatch):
     assert result["dense"]["elapsed_ms"] is None
 
 
-def test_bm25_evaluation_only_uses_frozen_parameters(client, monkeypatch):
+def test_bm25_evaluation_uses_fixed_parameters(client, monkeypatch):
     from application.backend import main
     calls = []
     def fake_eval(query, rows, index, limit):
         calls.append(query)
         return None
     monkeypatch.setattr(main, 'evaluate_results', fake_eval)
-    client.post('/api/search', json={'query': 'space', 'bm25': {'k1': 1.2, 'b': 0.75}})
-    assert len(calls) == 1
-    calls.clear()
-    client.post('/api/search', json={'query': 'space', 'bm25': {'k1': 1.2, 'b': 0.5}})
+    response = client.post('/api/search', json={'query': 'space'})
+    assert response.status_code == 200
+    assert response.json()['bm25']['config'] == {'k1': 1.2, 'b': 0.5}
     assert len(calls) == 2
 
 
