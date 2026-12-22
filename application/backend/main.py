@@ -107,6 +107,25 @@ def movie_answer(payload: AnswerRequest, request: Request):
     )
 
 
+# Settings of the Dense run that was included in the judged development pool.
+FROZEN_DENSE_SETTINGS = {
+    "model_id": "sentence-transformers/all-MiniLM-L6-v2",
+    "model_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "document_version": 1, "document_fields": ["title", "overview"],
+    "separator": "\n", "trim_text": True, "dimensions": 384,
+    "max_tokens": 256, "dtype": "float32", "normalization": "l2",
+    "pooling": "mean", "similarity": "cosine", "batch_size": 32, "device": "cpu",
+}
+
+
+def dense_evaluation_compatible(dense_index, lexical_index):
+    if dense_index is None or lexical_index is None or dense_index.corpus_id != lexical_index.corpus_id:
+        return False
+    # load_dense_index validates the artifact against these runtime settings at startup.
+    from movie_search.dense import model_settings
+    return model_settings() == FROZEN_DENSE_SETTINGS
+
+
 def development_queries():
     root = Path(__file__).resolve().parents[2] / "data/judgments"
     queries = [json.loads(line) for line in (root / "queries.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -146,13 +165,23 @@ def evaluation_queries(request: Request):
         raise HTTPException(status_code=503, detail="Evaluation queries unavailable")
 
     available = []
+    dense_index = request.app.state.dense_index
+    dense_compatible = dense_evaluation_compatible(dense_index, index)
     for query in queries:
         tfidf = search(query, "tfidf", 5, index)
         bm25 = search(query, "bm25", 5, index, k1=FIXED_BM25_K1, b=FIXED_BM25_B)
         tfidf_available = evaluate_results(query, tfidf, index, 5) is not None
         bm25_available = evaluate_results(query, bm25, index, 5) is not None
-        if tfidf_available or bm25_available:
-            available.append({"query": query, "tfidf": tfidf_available, "bm25": bm25_available})
+        dense_available = False
+        if dense_compatible:
+            try:
+                with request.app.state.dense_lock:
+                    dense_rows = search(query, "dense", 5, dense_index)
+                dense_available = evaluate_results(query, dense_rows, dense_index, 5) is not None
+            except Exception:
+                logger.warning("Could not check Dense evaluation availability")
+        if tfidf_available or bm25_available or dense_available:
+            available.append({"query": query, "tfidf": tfidf_available, "bm25": bm25_available, "dense": dense_available})
     return {"queries": available}
 
 
@@ -181,6 +210,8 @@ def compare_search(payload: SearchRequest, request: Request):
                 dense_rows, dense_elapsed_ms = timed_search("dense", dense_index)
             dense_result = DenseResult(
                 hits=make_hits(dense_rows), elapsed_ms=dense_elapsed_ms, available=True,
+                evaluation=evaluate_results(payload.query, dense_rows, dense_index, payload.limit)
+                if dense_evaluation_compatible(dense_index, index) else None,
             )
         except Exception:
             logger.exception("Dense search failed")

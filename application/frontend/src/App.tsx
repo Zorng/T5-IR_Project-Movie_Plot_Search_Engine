@@ -231,7 +231,7 @@ function App() {
           {queriesError && <p className="search-error" role="alert">{queriesError}</p>}
           {evaluationQueries?.length === 0 && <p>No evaluation queries are available for this index.</p>}
           {evaluationQueries && evaluationQueries.length > 0 && <ul>{evaluationQueries.map((item) => <li key={item.query}>
-            <span>{item.query}</span><span className="query-methods">{[item.tfidf && 'TF-IDF', item.bm25 && 'BM25'].filter(Boolean).join(', ')}</span>
+            <span>{item.query}</span><span className="query-methods">{[item.tfidf && 'TF-IDF', item.bm25 && 'BM25', item.dense && 'Dense'].filter(Boolean).join(', ')}</span>
             <button type="button" onClick={() => setQuery(item.query)} aria-label={`Use evaluation query: ${item.query}`}>Use</button>
           </li>)}</ul>}
         </div>}

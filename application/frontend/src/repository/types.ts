@@ -18,7 +18,7 @@ export type MethodResult = { hits: SearchHit[]; evaluation: Evaluation | null; e
 export type Bm25Config = { k1: number; b: number }
 export type AnswerSource = { rank: number; score: number; movie: Movie }
 export type MovieAnswer = { answer: string; insufficient_evidence: boolean; citation_ids: string[]; sources: AnswerSource[] }
-export type EvaluationQuery = { query: string; tfidf: boolean; bm25: boolean }
+export type EvaluationQuery = { query: string; tfidf: boolean; bm25: boolean; dense: boolean }
 export type SearchComparison = { tfidf: MethodResult; bm25: MethodResult & { config: Bm25Config }; dense: MethodResult & { available: boolean } }
 
 /** A frontend-facing contract; a backend adapter will map API responses to it. */
