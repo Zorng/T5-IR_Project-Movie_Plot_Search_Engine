@@ -36,4 +36,4 @@ Select **Ask** above the shared search bar to send a question to `POST /api/answ
 
 ## Evaluation queries
 
-Use **Queries for evaluation** to see the judged development queries available for the configured index. Select **Use** to place a query in the search bar. The application always uses `k1 = 1.2` and `b = 0.5`. Evaluation is limited to the judged pool, and dense results currently have no evaluation metrics.
+Use **Queries for evaluation** to see the judged development queries available for the configured index. Select **Use** to place a query in the search bar. The application always uses `k1 = 1.2` and `b = 0.5`. Evaluation is limited to the judged pool. Dense metrics require the frozen model and compatible index.

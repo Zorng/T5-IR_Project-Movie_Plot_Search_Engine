@@ -90,14 +90,15 @@ describe('movie answers', () => {
 describe('evaluation query picker', () => {
   it('loads available queries and fills the shared search input', async () => {
     vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ queries: [
-      { query: 'space exploration and survival', tfidf: true, bm25: true },
-      { query: 'aliens invade Earth', tfidf: true, bm25: false },
+      { query: 'space exploration and survival', tfidf: true, bm25: true, dense: true },
+      { query: 'aliens invade Earth', tfidf: true, bm25: false, dense: false },
     ] })))
     render(<App />)
     const toggle = screen.getByRole('button', { name: 'Queries for evaluation' })
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(toggle)
     expect(await screen.findByText('space exploration and survival')).toBeTruthy()
+    expect(screen.getByText('TF-IDF, BM25, Dense')).toBeTruthy()
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByText(/Select a query to fill the search bar/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Use evaluation query: space exploration and survival' }))
