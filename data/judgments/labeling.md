@@ -92,11 +92,13 @@ Counts below come from `resolutions.csv`. A disagreement is a pair on which the 
 
 | Split | Judged pairs | Disagreements | Settled by median of three | No group discussion held, median used | Of those, relevant (grade 2-3) |
 | --- | --- | --- | --- | --- | --- |
-| Development | 358 | 81 | 41 | 40 | 23 |
+| Development | 358 | 119 | 67 | 52 | 26 |
 | Final | 697 | 216 | 91 | 125 | 71 |
-| Total | 1,055 | 297 | 132 | 165 | 94 |
+| Total | 1,055 | 335 | 158 | 177 | 97 |
 
-For the 165 disagreements whose three grades crossed the relevance threshold or spanned two or more grades, the protocol requires a discussion among the three judges. It was not held because of the deadline. The coordinator used the median of the three independent grades instead (method `discussion_median` in `resolutions.csv`, with this stated in each rationale). These grades are less reliable than the rest: they are about 16% of all judged pairs, and 94 of them (about 9% of all pairs) are relevant. Per-query metrics on queries with many such pairs should be read with this in mind.
+For the 177 disagreements whose three grades crossed the relevance threshold or spanned two or more grades, the protocol requires a discussion among the three judges. It was not held because of the deadline. The coordinator used the median of the three independent grades instead (method `discussion_median` in `resolutions.csv`, with this stated in each rationale). These grades are less reliable than the rest: they are about 17% of all judged pairs, and 97 of them (about 9% of all pairs) are relevant. Per-query metrics on queries with many such pairs should be read with this in mind.
+
+Two collection problems were found and fixed. The first collection of the 116 supplementary development pairs contained identical grades from both assigned judges, so those pairs were regraded independently. The first collection of the final-split grades also contained identical grades from both judges and almost no notes; `annotations.csv` was rebuilt from the judges' own graded sheets, keeping the third-judge grades. The final qrels did not change in the rebuild. The regrade changed 72 development qrels rows.
 
 Calibration was run once, before the development main round, on q01 and q03 (see [`calibration_log.md`](calibration_log.md)). It was not repeated for the final queries, because the rubric did not change after calibration.
 
