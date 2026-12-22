@@ -84,3 +84,31 @@ describe('movie answers', () => {
     expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy()
   })
 })
+
+describe('evaluation query picker', () => {
+  it('loads available queries and fills the shared search input', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ queries: [
+      { query: 'space exploration and survival', tfidf: true, bm25: true },
+      { query: 'aliens invade Earth', tfidf: true, bm25: false },
+    ] })))
+    render(<App />)
+    const toggle = screen.getByRole('button', { name: 'Queries for evaluation' })
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(toggle)
+    expect(await screen.findByText('space exploration and survival')).toBeTruthy()
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText(/For BM25 evaluation, use k1 = 1.2 and b = 0.5/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Use evaluation query: space exploration and survival' }))
+    expect((screen.getByLabelText('Search movies') as HTMLInputElement).value).toBe('space exploration and survival')
+    expect((screen.getByLabelText('b') as HTMLInputElement).value).toBe('0.75')
+    fireEvent.click(toggle)
+    expect(screen.queryByText('space exploration and survival')).toBeNull()
+  })
+
+  it('shows a retryable message when the query list fails', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response('{}', { status: 503 }))
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Queries for evaluation' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Evaluation queries are unavailable')
+  })
+})

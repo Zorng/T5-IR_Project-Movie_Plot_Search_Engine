@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { movieRepository, type Bm25Config, type Evaluation, type MethodResult, type Movie, type MovieAnswer, type SearchComparison, type SearchHit } from './repository'
+import { movieRepository, type Bm25Config, type Evaluation, type EvaluationQuery, type MethodResult, type Movie, type MovieAnswer, type SearchComparison, type SearchHit } from './repository'
 import './App.css'
 
 type Method = 'TF-IDF' | 'BM25' | 'Dense'
@@ -125,6 +125,10 @@ function App() {
   const [k1, setK1] = useState('1.2')
   const [b, setB] = useState('0.75')
   const [comparison, setComparison] = useState<SearchComparison | null>(null)
+  const [showEvaluationQueries, setShowEvaluationQueries] = useState(false)
+  const [evaluationQueries, setEvaluationQueries] = useState<EvaluationQuery[] | null>(null)
+  const [queriesLoading, setQueriesLoading] = useState(false)
+  const [queriesError, setQueriesError] = useState<string | null>(null)
   const [searched, setSearched] = useState(false)
   const [searchVersion, setSearchVersion] = useState(0)
   const [loading, setLoading] = useState(false)
@@ -179,6 +183,21 @@ function App() {
     }
   }
 
+  async function toggleEvaluationQueries() {
+    const show = !showEvaluationQueries
+    setShowEvaluationQueries(show)
+    if (!show || evaluationQueries !== null || queriesLoading) return
+    setQueriesLoading(true)
+    setQueriesError(null)
+    try {
+      setEvaluationQueries(await movieRepository.evaluationQueries())
+    } catch {
+      setQueriesError('Evaluation queries are unavailable. Please try again.')
+    } finally {
+      setQueriesLoading(false)
+    }
+  }
+
   function handleTabKey(event: KeyboardEvent<HTMLButtonElement>) {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
     event.preventDefault()
@@ -216,6 +235,17 @@ function App() {
       <div hidden={mode !== 'search'}>
       <section className="section" aria-labelledby="evaluation-title">
         <div className="section-heading"><div><span className="section-number">02</span><h2 id="evaluation-title">Evaluation</h2></div><p>Exact judged development queries only. Recall and F1 use the judged pool; BM25 requires k1 = 1.2, b = 0.5.</p></div>
+        <button type="button" className="evaluation-queries-toggle" aria-expanded={showEvaluationQueries} aria-controls="evaluation-query-list" onClick={toggleEvaluationQueries}>Queries for evaluation</button>
+        {showEvaluationQueries && <div id="evaluation-query-list" className="evaluation-queries panel">
+          <p>Select a query to fill the search bar. For BM25 evaluation, use k1 = 1.2 and b = 0.5, then search.</p>
+          {queriesLoading && <p role="status">Loading queries…</p>}
+          {queriesError && <p className="search-error" role="alert">{queriesError}</p>}
+          {evaluationQueries?.length === 0 && <p>No evaluation queries are available for this index.</p>}
+          {evaluationQueries && evaluationQueries.length > 0 && <ul>{evaluationQueries.map((item) => <li key={item.query}>
+            <span>{item.query}</span><span className="query-methods">{[item.tfidf && 'TF-IDF', item.bm25 && 'BM25'].filter(Boolean).join(', ')}</span>
+            <button type="button" onClick={() => setQuery(item.query)} aria-label={`Use evaluation query: ${item.query}`}>Use</button>
+          </li>)}</ul>}
+        </div>}
         <div className="comparison-grid evaluation-grid">{methods.map((method) => <EvaluationPanel key={method} method={method} evaluation={methodResult(method)?.evaluation ?? null} bm25Config={comparison?.bm25.config ?? null} />)}</div>
       </section>
 
