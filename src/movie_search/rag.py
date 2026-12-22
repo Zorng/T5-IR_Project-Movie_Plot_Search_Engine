@@ -95,7 +95,7 @@ class ChatGenerator:
         return cls(url, model, os.environ.get("MOVIE_RAG_API_KEY", ""))
 
     def generate(self, messages: list[dict[str, str]]) -> str:
-        headers = {"Content-Type": "application/json"}
+        headers = {"Content-Type": "application/json", "User-Agent": "MovieSearch/1.0"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
         payload = {

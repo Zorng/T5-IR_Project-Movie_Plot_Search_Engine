@@ -134,6 +134,7 @@ def test_chat_request_and_settings(monkeypatch):
     def fake_open(request, timeout):
         assert request.full_url == "http://localhost:8080/v1/chat/completions"
         assert request.get_header("Authorization") == "Bearer test-key"
+        assert request.get_header("User-agent") == "MovieSearch/1.0"
         assert timeout == rag.TIMEOUT_SECONDS
         payload = json.loads(request.data)
         assert payload["model"] == "test-model"
