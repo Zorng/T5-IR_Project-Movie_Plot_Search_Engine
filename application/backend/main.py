@@ -17,7 +17,7 @@ from movie_search.search import search
 from movie_search.storage import load_index
 
 from .posters import poster_url
-from .schemas import (AnswerRequest, AnswerResponse, AnswerSource, Bm25Result, ComparisonResponse,
+from .schemas import (FIXED_BM25_B, FIXED_BM25_K1, AnswerRequest, AnswerResponse, AnswerSource, Bm25Result, ComparisonResponse,
                       DenseResult, Evaluation, MethodResult, Movie, SearchHit, SearchRequest)
 
 logger = logging.getLogger(__name__)
@@ -148,7 +148,7 @@ def evaluation_queries(request: Request):
     available = []
     for query in queries:
         tfidf = search(query, "tfidf", 5, index)
-        bm25 = search(query, "bm25", 5, index, k1=1.2, b=0.5)
+        bm25 = search(query, "bm25", 5, index, k1=FIXED_BM25_K1, b=FIXED_BM25_B)
         tfidf_available = evaluate_results(query, tfidf, index, 5) is not None
         bm25_available = evaluate_results(query, bm25, index, 5) is not None
         if tfidf_available or bm25_available:
@@ -189,6 +189,6 @@ def compare_search(payload: SearchRequest, request: Request):
     bm25_rows, bm25_elapsed_ms = timed_search("bm25", index)
     return ComparisonResponse(
         tfidf=MethodResult(hits=make_hits(tfidf_rows), elapsed_ms=tfidf_elapsed_ms, evaluation=evaluate_results(payload.query, tfidf_rows, index, payload.limit)),
-        bm25=Bm25Result(hits=make_hits(bm25_rows), elapsed_ms=bm25_elapsed_ms, config=payload.bm25, evaluation=evaluate_results(payload.query, bm25_rows, index, payload.limit) if payload.bm25.k1 == 1.2 and payload.bm25.b == 0.5 else None),
+        bm25=Bm25Result(hits=make_hits(bm25_rows), elapsed_ms=bm25_elapsed_ms, config=payload.bm25, evaluation=evaluate_results(payload.query, bm25_rows, index, payload.limit)),
         dense=dense_result,
     )

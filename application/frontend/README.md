@@ -18,7 +18,7 @@ For frontend validation, run `npm run test`, `npm run lint` and `npm run build`.
 
 ## Repository
 
-`src/repository/index.ts` selects the API implementation of `MovieRepository`. It sends `query`, `limit` and BM25 parameters to `POST /api/search` and preserves the order returned for each method. If the request fails, the UI shows an error. To use the fictional preview without a backend, switch the export in `index.ts` to `fixtureRepository`; it uses an unranked text filter and no scores or metrics; dense retrieval is unavailable.
+`src/repository/index.ts` selects the API implementation of `MovieRepository`. It sends `query` and `limit` to `POST /api/search` and preserves the order returned for each method. If the request fails, the UI shows an error. To use the fictional preview without a backend, switch the export in `index.ts` to `fixtureRepository`; it uses an unranked text filter and no scores or metrics; dense retrieval is unavailable.
 
 ## Deploy on Netlify
 
@@ -32,8 +32,8 @@ Result rows and movie details fetch poster URLs through the backend. Configure `
 
 ## Movie answers
 
-Select **Ask** above the shared search bar to send a question and the current BM25 settings to `POST /api/answers`. It shows a loading state, a sourced answer or an insufficient-evidence/error message. Select a cited movie to open its details. Configure the generation service in the [backend guide](../backend/README.md#movie-answers-rag); fixture preview reports that answers are unavailable.
+Select **Ask** above the shared search bar to send a question to `POST /api/answers`. It shows a loading state, a sourced answer or an insufficient-evidence/error message. Select a cited movie to open its details. Configure the generation service in the [backend guide](../backend/README.md#movie-answers-rag); fixture preview reports that answers are unavailable.
 
 ## Evaluation queries
 
-Use **Queries for evaluation** to see the judged development queries available for the configured index. Select **Use** to place a query in the search bar; the BM25 settings are not changed automatically. BM25 evaluation requires `k1 = 1.2` and `b = 0.5`. Evaluation is limited to the judged pool, and dense results currently have no evaluation metrics.
+Use **Queries for evaluation** to see the judged development queries available for the configured index. Select **Use** to place a query in the search bar. The application always uses `k1 = 1.2` and `b = 0.5`. Evaluation is limited to the judged pool, and dense results currently have no evaluation metrics.

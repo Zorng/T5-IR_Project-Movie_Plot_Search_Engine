@@ -14,10 +14,10 @@ The backend calls the shared Python implementation once for each ranking method 
 
 ## Comparison API
 
-`POST /api/search` accepts one query, result limit, and BM25 configuration, with no method selector. The backend is implemented; the frontend adapter is implemented and evaluation integration is pending:
+`POST /api/search` accepts one query and result limit, with no method selector:
 
 ```json
-{"query":"space exploration and survival","limit":10,"bm25":{"k1":1.2,"b":0.75}}
+{"query":"space exploration and survival","limit":10}
 ```
 
 The proposed response groups results by method. Each hit contains the movie metadata and its method-specific score. This example is illustrative; the movie and scores are not measured results.
@@ -28,12 +28,12 @@ The proposed response groups results by method. Each hit contains the movie meta
     "hits": [{"movie": {"movie_id": "123", "title": "Beyond the Stars", "overview": "A crew searches for a new home in space.", "genres": ["Science Fiction"], "keywords": ["space travel"], "top_cast": ["Sam Kim"], "production_companies": ["Example Pictures"]}, "score": 0.42}],
     "evaluation": null, "elapsed_ms": 12.3
   },
-  "bm25": {"hits": [], "evaluation": null, "elapsed_ms": 4.2, "config": {"k1": 1.2, "b": 0.75}},
+  "bm25": {"hits": [], "evaluation": null, "elapsed_ms": 4.2, "config": {"k1": 1.2, "b": 0.5}},
   "dense": {"hits": [], "evaluation": null, "elapsed_ms": 35.7, "available": true}
 }
 ```
 
-The UI defaults to `k1 = 1.2` and `b = 0.75`; the backend validates finite `k1 >= 0` and `0 <= b <= 1`, applies these values only to BM25, and returns the effective settings in `bm25.config`. Evaluation, if available, must correspond to that query and configuration.
+The application fixes BM25 at `k1 = 1.2` and `b = 0.5` for both search and RAG, and returns those settings in `bm25.config`. For compatibility, requests may include a `bm25` object with these same values; other values are rejected with HTTP 422. The underlying shared retrieval package still permits other configurations for experiments.
 
 `hits` preserve each method's ranked order and contain at most `limit` items. Scores retain full precision and must not be compared numerically across different methods. An empty query produces empty hit lists. Lexical methods return empty hits for no matches; dense retrieval can return weakly related candidates for any nonempty query. Invalid limits are rejected. The dense result has `available: false` when its artifact or model is unavailable or query encoding fails; lexical results are still returned. Movie fields shown above are the minimum used by the current frontend; the backend may return additional agreed metadata.
 
@@ -45,6 +45,6 @@ Each result includes `elapsed_ms`: the server-side wall-clock time for that meth
 
 ## Movie answers API
 
-`POST /api/answers` accepts a `question` (1–500 characters) and optional `bm25` settings. It returns an answer, an `insufficient_evidence` flag, validated `citation_ids`, and ranked source movie records. A missing generator returns HTTP 503 when generation is needed; a generator failure returns HTTP 502. See the [backend guide](backend/README.md#movie-answers-rag) for local and deployment configuration. This endpoint calls the shared RAG pipeline and uses the loaded lexical index; the generation server is a separately configured service.
+`POST /api/answers` accepts a `question` (1–500 characters) and uses the fixed BM25 settings. It returns an answer, an `insufficient_evidence` flag, validated `citation_ids`, and ranked source movie records. A missing generator returns HTTP 503 when generation is needed; a generator failure returns HTTP 502. See the [backend guide](backend/README.md#movie-answers-rag) for local and deployment configuration. This endpoint calls the shared RAG pipeline and uses the loaded lexical index; the generation server is a separately configured service.
 
 `GET /api/evaluation-queries` lists development queries with currently evaluable TF-IDF and BM25 top-five results for the configured index. BM25 availability assumes the frozen `k1=1.2, b=0.5`; final queries and Dense metrics are not included. The frontend can insert a query into the search bar. Scores may remain unavailable if settings or artifacts change.

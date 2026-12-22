@@ -9,11 +9,11 @@ export const apiRepository: MovieRepository = {
     const data = await response.json() as { queries: EvaluationQuery[] }
     return data.queries
   },
-  async answer(question, bm25) {
+  async answer(question) {
     const response = await fetch('/api/answers', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, bm25 }),
+      body: JSON.stringify({ question }),
     })
     if (!response.ok) {
       const data: unknown = await response.json().catch(() => null)
@@ -28,11 +28,11 @@ export const apiRepository: MovieRepository = {
     const data = await response.json() as { poster_url: string | null }
     return data.poster_url
   },
-  async compare(query, limit, bm25) {
+  async compare(query, limit) {
     const response = await fetch('/api/search', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query, limit, bm25 }),
+      body: JSON.stringify({ query, limit }),
     })
     if (!response.ok) {
       throw new Error(`Search request failed (HTTP ${response.status})`)

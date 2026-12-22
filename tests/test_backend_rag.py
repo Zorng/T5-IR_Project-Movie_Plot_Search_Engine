@@ -43,14 +43,14 @@ class FakeGenerator:
 def test_answer_returns_cited_records_and_uses_pipeline(client):
     generator = FakeGenerator()
     app.state.rag_generator = generator
-    response = client.post("/api/answers", json={"question": " space ", "bm25": {"k1": 1.5, "b": 0.4}})
+    response = client.post("/api/answers", json={"question": " space "})
     assert response.status_code == 200
     result = response.json()
     assert result["insufficient_evidence"] is False
     assert result["citation_ids"] == [result["sources"][0]["movie"]["movie_id"]]
     assert result["sources"][0]["movie"]["title"] in result["answer"]
     assert result["sources"][0]["rank"] == 1
-    expected = search("space", "bm25", 5, app.state.index, k1=1.5, b=0.4)
+    expected = search("space", "bm25", 5, app.state.index, k1=1.2, b=0.5)
     assert [source["score"] for source in result["sources"]] == [row["score"] for row in expected]
     context = json.loads(generator.messages[0][1]["content"])
     assert context["question"] == "space"
@@ -69,7 +69,7 @@ def test_empty_evidence_and_generator_abstention(client):
 
 @pytest.mark.parametrize("payload", [
     {"question": "  "}, {"question": "x" * 501}, {"question": "space", "extra": True},
-    {"question": "space", "bm25": {"b": 2}},
+    {"question": "space", "bm25": {"b": 2}}, {"question": "space", "bm25": {"b": 0.75}},
 ])
 def test_invalid_answer_request_rejected(client, payload):
     assert client.post("/api/answers", json=payload).status_code == 422

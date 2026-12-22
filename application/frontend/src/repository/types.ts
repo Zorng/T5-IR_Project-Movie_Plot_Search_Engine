@@ -24,8 +24,8 @@ export type SearchComparison = { tfidf: MethodResult; bm25: MethodResult & { con
 /** A frontend-facing contract; a backend adapter will map API responses to it. */
 export interface MovieRepository {
   readonly mode: 'fixture' | 'live'
-  compare(query: string, limit: number, bm25: Bm25Config): Promise<SearchComparison>
-  answer(question: string, bm25: Bm25Config): Promise<MovieAnswer>
+  compare(query: string, limit: number): Promise<SearchComparison>
+  answer(question: string): Promise<MovieAnswer>
   evaluationQueries(): Promise<EvaluationQuery[]>
   getPosterUrl(movieId: string, signal?: AbortSignal): Promise<string | null>
 }
