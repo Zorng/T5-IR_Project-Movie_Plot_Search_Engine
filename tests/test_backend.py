@@ -222,3 +222,44 @@ def test_bm25_evaluation_only_uses_frozen_parameters(client, monkeypatch):
     calls.clear()
     client.post('/api/search', json={'query': 'space', 'bm25': {'k1': 1.2, 'b': 0.5}})
     assert len(calls) == 2
+
+
+def test_evaluation_queries_list_only_available_methods(client, monkeypatch):
+    from application.backend import main
+
+    monkeypatch.setattr(main, 'development_queries', lambda: ['first', 'second', 'unavailable'])
+    calls = []
+
+    def fake_search(query, method, limit, index, **kwargs):
+        calls.append((query, method, limit, kwargs))
+        return [{'movie_id': method}]
+
+    def fake_evaluation(query, rows, index, limit):
+        method = rows[0]['movie_id']
+        return object() if (query, method) in [('first', 'tfidf'), ('second', 'bm25')] else None
+
+    monkeypatch.setattr(main, 'search', fake_search)
+    monkeypatch.setattr(main, 'evaluate_results', fake_evaluation)
+    response = client.get('/api/evaluation-queries')
+    assert response.status_code == 200
+    assert response.json() == {'queries': [
+        {'query': 'first', 'tfidf': True, 'bm25': False},
+        {'query': 'second', 'tfidf': False, 'bm25': True},
+    ]}
+    assert all(args == {'k1': 1.2, 'b': 0.5} for _, method, _, args in calls if method == 'bm25')
+    assert all(limit == 5 for _, _, limit, _ in calls)
+
+
+def test_evaluation_queries_missing_data_returns_unavailable(client, monkeypatch):
+    from application.backend import main
+    def missing():
+        raise OSError('missing')
+    monkeypatch.setattr(main, 'development_queries', missing)
+    assert client.get('/api/evaluation-queries').status_code == 503
+
+
+def test_evaluation_queries_do_not_expose_final_split():
+    from application.backend.main import development_queries
+    queries = development_queries()
+    assert 'space exploration and survival' in queries
+    assert 'spy on a secret undercover mission' not in queries
