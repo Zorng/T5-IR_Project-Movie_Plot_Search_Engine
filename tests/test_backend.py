@@ -235,8 +235,8 @@ def test_evaluation_queries_list_only_available_methods(client, monkeypatch):
     response = client.get('/api/evaluation-queries')
     assert response.status_code == 200
     assert response.json() == {'queries': [
-        {'query': 'first', 'tfidf': True, 'bm25': False},
-        {'query': 'second', 'tfidf': False, 'bm25': True},
+        {'query': 'first', 'tfidf': True, 'bm25': False, 'dense': False},
+        {'query': 'second', 'tfidf': False, 'bm25': True, 'dense': False},
     ]}
     assert all(args == {'k1': 1.2, 'b': 0.5} for _, method, _, args in calls if method == 'bm25')
     assert all(limit == 5 for _, _, limit, _ in calls)
@@ -255,3 +255,71 @@ def test_evaluation_queries_do_not_expose_final_split():
     queries = development_queries()
     assert 'space exploration and survival' in queries
     assert 'spy on a secret undercover mission' not in queries
+
+
+def test_dense_evaluation_requires_frozen_model_and_same_corpus(monkeypatch):
+    from types import SimpleNamespace
+    from application.backend import main
+    from movie_search import dense
+
+    lexical = SimpleNamespace(corpus_id='corpus')
+    matching = SimpleNamespace(corpus_id='corpus')
+    assert main.dense_evaluation_compatible(matching, lexical)
+    assert not main.dense_evaluation_compatible(None, lexical)
+    assert not main.dense_evaluation_compatible(SimpleNamespace(corpus_id='other'), lexical)
+    monkeypatch.setattr(dense, 'model_settings', lambda: {**main.FROZEN_DENSE_SETTINGS, 'model_revision': 'different'})
+    assert not main.dense_evaluation_compatible(matching, lexical)
+
+
+def test_evaluation_requires_judged_development_top_five():
+    import csv
+    from types import SimpleNamespace
+    from application.backend.main import evaluate_results
+
+    with (ROOT / 'data/judgments/qrels.csv').open(newline='', encoding='utf-8') as source:
+        ids = [row['movie_id'] for row in csv.DictReader(source) if row['query_id'] == 'q01'][:5]
+    assert len(ids) == 5
+    rows = [{'movie_id': movie_id} for movie_id in ids]
+    index = SimpleNamespace(corpus_id='539af9deb95e0b1320a6d854302b516e6052fb20b15f629447b0567debd96657')
+    query = 'space exploration and survival'
+    assert evaluate_results(query, rows, index, 5) is not None
+    assert evaluate_results(query, rows[:4] + [{'movie_id': 'unjudged-sentinel'}], index, 5) is None
+    assert evaluate_results('unjudged query', rows, index, 5) is None
+    assert evaluate_results('spy on a secret undercover mission', rows, index, 5) is None
+    assert evaluate_results(query, rows, index, 4) is None
+    assert evaluate_results(query, rows, SimpleNamespace(corpus_id='other'), 5) is None
+
+
+def test_dense_search_evaluation_and_incompatible_model(client, monkeypatch):
+    from types import SimpleNamespace
+    from application.backend import main
+    from application.backend.schemas import Evaluation
+
+    dense_index = SimpleNamespace(corpus_id=app.state.index.corpus_id)
+    app.state.dense_index = dense_index
+    monkeypatch.setattr(main, 'search', lambda query, method, limit, index, **kwargs: [{'movie_id': '1', 'score': 0.5}])
+    expected = Evaluation(ndcgAt5=0.5, precisionAt5=0.4, recallAt5=0.2, f1At5=0.2666667)
+    monkeypatch.setattr(main, 'evaluate_results', lambda query, rows, index, limit: expected if index is dense_index else None)
+    monkeypatch.setattr(main, 'dense_evaluation_compatible', lambda dense, lexical: True)
+    data = client.post('/api/search', json={'query': 'space'}).json()
+    assert data['dense']['available'] is True
+    assert data['dense']['evaluation'] == expected.model_dump()
+    monkeypatch.setattr(main, 'dense_evaluation_compatible', lambda dense, lexical: False)
+    data = client.post('/api/search', json={'query': 'space'}).json()
+    assert data['dense']['available'] is True
+    assert data['dense']['evaluation'] is None
+
+
+def test_evaluation_query_list_includes_dense_when_judged(client, monkeypatch):
+    from types import SimpleNamespace
+    from application.backend import main
+
+    dense_index = SimpleNamespace(corpus_id=app.state.index.corpus_id)
+    app.state.dense_index = dense_index
+    monkeypatch.setattr(main, 'development_queries', lambda: ['judged dense'])
+    monkeypatch.setattr(main, 'search', lambda query, method, limit, index, **kwargs: [{'movie_id': '1', 'score': 0.5}])
+    monkeypatch.setattr(main, 'dense_evaluation_compatible', lambda dense, lexical: True)
+    monkeypatch.setattr(main, 'evaluate_results', lambda query, rows, index, limit: object() if index is dense_index else None)
+    assert client.get('/api/evaluation-queries').json() == {
+        'queries': [{'query': 'judged dense', 'tfidf': False, 'bm25': False, 'dense': True}]
+    }
